@@ -1,0 +1,169 @@
+
+/* DMC TORQUE REPAIR - MAIN STYLESHEET */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    color: #202938;
+    background: #ffffff;
+    line-height: 1.6;
+}
+
+.container {
+    width: 90%;
+    max-width: 1150px;
+    margin: auto;
+}
+
+.header {
+    background: #101827;
+    padding: 20px 0;
+    color: white;
+}
+
+.header .container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.logo {
+    color: white;
+    font-size: 22px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.logo span {
+    color: #e5a623;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    margin-left: 18px;
+    font-size: 14px;
+}
+
+nav a:hover {
+    color: #e5a623;
+}
+
+.hero {
+    background: #17263d;
+    color: white;
+    padding: 110px 0;
+}
+
+.eyebrow {
+    color: #e5a623;
+    font-weight: bold;
+    letter-spacing: 2px;
+    margin-bottom: 18px;
+}
+
+.hero h1 {
+    font-size: 42px;
+    line-height: 1.2;
+    margin-bottom: 22px;
+}
+
+.hero-description {
+    max-width: 650px;
+    margin-bottom: 30px;
+    color: #d7deea;
+}
+
+.primary-button {
+    display: inline-block;
+    background: #e5a623;
+    color: #101827;
+    padding: 13px 25px;
+    text-decoration: none;
+    font-weight: bold;
+    border-radius: 5px;
+}
+
+.section {
+    padding: 70px 0;
+}
+
+.section h2 {
+    font-size: 30px;
+    margin-bottom: 20px;
+}
+
+.service-grid,
+.portal-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+    margin-top: 30px;
+}
+
+.service-card,
+.portal-card {
+    padding: 25px;
+    border: 1px solid #e1e5eb;
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.portal-card {
+    color: #202938;
+    text-decoration: none;
+    transition: 0.2s;
+}
+
+.portal-card:hover {
+    border-color: #e5a623;
+    transform: translateY(-3px);
+}
+
+.service-card h3,
+.portal-card h3 {
+    margin-bottom: 12px;
+}
+
+.footer {
+    background: #101827;
+    color: white;
+    padding: 25px 0;
+    text-align: center;
+    font-size: 13px;
+}
+
+@media (max-width: 768px) {
+    .header .container {
+        flex-direction: column;
+    }
+
+    nav {
+        text-align: center;
+    }
+
+    nav a {
+        display: inline-block;
+        margin: 5px 8px;
+    }
+
+    .hero {
+        padding: 70px 0;
+    }
+
+    .hero h1 {
+        font-size: 32px;
+    }
+
+    .service-grid,
+    .portal-grid {
+        grid-template-columns: 1fr;
+    }
+}
