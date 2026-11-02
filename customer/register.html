@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Create your DMC Torque Repair customer account.">
+    <title>Customer Registration | DMC Torque Repair</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<header class="header">
+    <div class="container">
+        <a href="../index.html" class="logo">DMC <span>TORQUE REPAIR</span></a>
+        <nav>
+            <a href="../index.html">Home</a>
+            <a href="login.html">Sign In</a>
+        </nav>
+    </div>
+</header>
+
+<main class="section">
+    <div class="container" style="max-width: 600px;">
+        <h1>Create Your Customer Account</h1>
+        <p>Register to access DMC Torque Repair services.</p>
+
+        <form id="customer-register-form" style="margin-top: 25px;">
+
+            <label for="full-name">Full Name</label>
+            <input type="text" id="full-name" required autocomplete="name"
+                style="display:block;width:100%;padding:12px;margin:8px 0 18px;">
+
+            <label for="email">Email Address</label>
+            <input type="email" id="email" required autocomplete="email"
+                style="display:block;width:100%;padding:12px;margin:8px 0 18px;">
+
+            <label for="phone">Phone Number</label>
+            <input type="tel" id="phone" required autocomplete="tel"
+                style="display:block;width:100%;padding:12px;margin:8px 0 18px;">
+
+            <label for="password">Password</label>
+            <input type="password" id="password" required minlength="8"
+                autocomplete="new-password"
+                style="display:block;width:100%;padding:12px;margin:8px 0 18px;">
+
+            <label for="confirm-password">Confirm Password</label>
+            <input type="password" id="confirm-password" required minlength="8"
+                autocomplete="new-password"
+                style="display:block;width:100%;padding:12px;margin:8px 0 18px;">
+
+            <button type="submit" class="primary-button" id="register-button">
+                Create Account
+            </button>
+
+            <p id="registration-message" role="status" aria-live="polite"
+                style="margin-top:20px;"></p>
+        </form>
+
+        <p style="margin-top:20px;">
+            Already have an account?
+            <a href="login.html">Sign in here</a>.
+        </p>
+    </div>
+</main>
+
+<script type="module">
+    import { supabase } from "../js/supabase.js";
+
+    const form = document.getElementById("customer-register-form");
+    const message = document.getElementById("registration-message");
+    const button = document.getElementById("register-button");
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const fullName = document.getElementById("full-name").value.trim();
+        const email = document.getElementById("email").value.trim();
+        const phone = document.getElementById("phone").value.trim();
+        const password = document.getElementById("password").value;
+        const confirmPassword = document.getElementById("confirm-password").value;
+
+        message.textContent = "";
+
+        if (password !== confirmPassword) {
+            message.textContent = "Your passwords do not match.";
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Creating account...";
+
+        try {
+            const { data, error } = await supabase.auth.signUp({
+                email,
+                password,
+                options: {
+                    data: {
+                        full_name: fullName,
+                        phone: phone,
+                        account_type: "customer"
+                    }
+                }
+            });
+
+            if (error) throw error;
+
+            if (data.session) {
+                message.textContent =
+                    "Your account has been created successfully. You can now sign in.";
+            } else {
+                message.textContent =
+                    "Registration received. Please check your email to confirm your account before signing in.";
+            }
+
+            form.reset();
+
+        } catch (error) {
+            message.textContent = error.message || "Registration failed. Please try again.";
+        } finally {
+            button.disabled = false;
+            button.textContent = "Create Account";
+        }
+    });
+</script>
+
+</body>
+</html>
