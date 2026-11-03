@@ -1,0 +1,276 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicle Verification | DMC Torque Repair</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<header class="header">
+    <div class="container">
+        <a href="../index.html" class="logo">
+            DMC <span>TORQUE REPAIR</span>
+        </a>
+        <nav>
+            <a href="dashboard.html">Admin Dashboard</a>
+            <button id="logout-button" type="button">Sign Out</button>
+        </nav>
+    </div>
+</header>
+
+<main class="section">
+    <div class="container">
+
+        <h1>Vehicle Verification</h1>
+        <p>Review customer vehicle registrations and make verification decisions.</p>
+
+        <div style="margin:25px 0;">
+            <button type="button" class="primary-button" id="refresh-button">
+                Refresh Vehicles
+            </button>
+        </div>
+
+        <p id="page-message" role="status" aria-live="polite"></p>
+
+        <section style="margin-top:30px;">
+            <h2>Pending Vehicle Registrations</h2>
+            <div id="pending-vehicles">Loading vehicles...</div>
+        </section>
+
+        <section style="margin-top:40px;">
+            <h2>Previously Reviewed Vehicles</h2>
+            <div id="reviewed-vehicles">Loading vehicles...</div>
+        </section>
+
+    </div>
+</main>
+
+<script type="module">
+    import { supabase } from "../js/supabase.js";
+
+    const pendingContainer = document.getElementById("pending-vehicles");
+    const reviewedContainer = document.getElementById("reviewed-vehicles");
+    const message = document.getElementById("page-message");
+    const refreshButton = document.getElementById("refresh-button");
+    const logoutButton = document.getElementById("logout-button");
+
+    let currentUser = null;
+
+    async function checkAdminAccess() {
+        const { data, error } = await supabase.auth.getUser();
+
+        if (error || !data.user) {
+            window.location.replace("login.html");
+            return false;
+        }
+
+        currentUser = data.user;
+
+        if (!currentUser.email_confirmed_at) {
+            await supabase.auth.signOut();
+            window.location.replace("login.html");
+            return false;
+        }
+
+        const { data: roleRecord, error: roleError } = await supabase
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", currentUser.id)
+            .eq("role", "admin")
+            .maybeSingle();
+
+        if (roleError || !roleRecord) {
+            document.body.replaceChildren();
+
+            const notice = document.createElement("h2");
+            notice.textContent =
+                "Access denied. This account is not authorised to access the administrator portal.";
+
+            document.body.appendChild(notice);
+            return false;
+        }
+
+        return true;
+    }
+
+    function createVehicleCard(vehicle, allowReview) {
+        const card = document.createElement("div");
+        card.className = "service-card";
+        card.style.marginBottom = "20px";
+
+        const title = document.createElement("h3");
+        title.textContent = vehicle.make + " " + vehicle.model;
+
+        const details = [
+            "Registration: " + vehicle.registration_number,
+            "Year: " + (vehicle.year || "Not provided"),
+            "Colour: " + (vehicle.colour || "Not provided"),
+            "VIN: " + (vehicle.vin || "Not provided"),
+            "Customer account ID: " + vehicle.customer_id,
+            "Status: " + vehicle.verification_status
+        ];
+
+        card.appendChild(title);
+
+        details.forEach((detail) => {
+            const paragraph = document.createElement("p");
+            paragraph.textContent = detail;
+            card.appendChild(paragraph);
+        });
+
+        if (vehicle.rejection_reason) {
+            const reason = document.createElement("p");
+            reason.textContent = "Rejection reason: " + vehicle.rejection_reason;
+            card.appendChild(reason);
+        }
+
+        if (allowReview) {
+            const approveButton = document.createElement("button");
+            approveButton.type = "button";
+            approveButton.className = "primary-button";
+            approveButton.textContent = "Approve Vehicle";
+
+            approveButton.addEventListener("click", () => {
+                reviewVehicle(vehicle.id, "approved", null, approveButton);
+            });
+
+            const rejectButton = document.createElement("button");
+            rejectButton.type = "button";
+            rejectButton.textContent = "Reject Vehicle";
+            rejectButton.style.marginLeft = "10px";
+
+            rejectButton.addEventListener("click", () => {
+                const reason = window.prompt(
+                    "Please provide a reason for rejecting this vehicle:"
+                );
+
+                if (reason === null) return;
+
+                if (!reason.trim()) {
+                    message.textContent =
+                        "A rejection reason is required.";
+                    return;
+                }
+
+                reviewVehicle(
+                    vehicle.id,
+                    "rejected",
+                    reason.trim(),
+                    rejectButton
+                );
+            });
+
+            card.append(approveButton, rejectButton);
+        }
+
+        return card;
+    }
+
+    async function reviewVehicle(vehicleId, status, reason, button) {
+        const confirmation = window.confirm(
+            "Are you sure you want to " + status + " this vehicle?"
+        );
+
+        if (!confirmation) return;
+
+        button.disabled = true;
+        message.textContent = "Processing vehicle review...";
+
+        try {
+            const { error } = await supabase.rpc("admin_review_vehicle", {
+                p_vehicle_id: vehicleId,
+                p_status: status,
+                p_rejection_reason: reason
+            });
+
+            if (error) throw error;
+
+            message.textContent =
+                "Vehicle successfully marked as " + status + ".";
+
+            await loadVehicles();
+
+        } catch (error) {
+            console.error("Vehicle review error:", error);
+            message.textContent =
+                error.message || "Unable to review vehicle.";
+
+            button.disabled = false;
+        }
+    }
+
+    async function loadVehicles() {
+        pendingContainer.textContent = "Loading...";
+        reviewedContainer.textContent = "Loading...";
+
+        const { data, error } = await supabase
+            .from("vehicles")
+            .select(
+                "id, customer_id, registration_number, make, model, year, colour, vin, verification_status, rejection_reason, created_at"
+            )
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            pendingContainer.textContent =
+                "Unable to load vehicles: " + error.message;
+            reviewedContainer.textContent = "";
+            return;
+        }
+
+        const pending = data.filter(
+            vehicle => vehicle.verification_status === "pending"
+        );
+
+        const reviewed = data.filter(
+            vehicle => vehicle.verification_status !== "pending"
+        );
+
+        pendingContainer.replaceChildren();
+        reviewedContainer.replaceChildren();
+
+        if (pending.length === 0) {
+            pendingContainer.textContent =
+                "There are no vehicles awaiting verification.";
+        } else {
+            pending.forEach(vehicle => {
+                pendingContainer.appendChild(
+                    createVehicleCard(vehicle, true)
+                );
+            });
+        }
+
+        if (reviewed.length === 0) {
+            reviewedContainer.textContent =
+                "No vehicles have been reviewed yet.";
+        } else {
+            reviewed.forEach(vehicle => {
+                reviewedContainer.appendChild(
+                    createVehicleCard(vehicle, false)
+                );
+            });
+        }
+    }
+
+    refreshButton.addEventListener("click", loadVehicles);
+
+    logoutButton.addEventListener("click", async () => {
+        const { error } = await supabase.auth.signOut();
+
+        if (error) {
+            message.textContent = error.message;
+            return;
+        }
+
+        window.location.replace("login.html");
+    });
+
+    if (await checkAdminAccess()) {
+        await loadVehicles();
+    }
+</script>
+
+</body>
+</html>
