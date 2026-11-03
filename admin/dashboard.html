@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administrator Dashboard | DMC Torque Repair</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<header class="header">
+    <div class="container">
+        <h2 class="logo">DMC TORQUE REPAIR</h2>
+        <nav>
+            <button id="signOutButton" class="primary-button">
+                Sign Out
+            </button>
+        </nav>
+    </div>
+</header>
+
+<main class="container section">
+
+    <h1>Administrator Control Centre</h1>
+    <p id="welcomeMessage">Verifying administrator access...</p>
+
+    <section class="service-grid">
+
+        <div class="service-card">
+            <h3>Vehicle Verification</h3>
+            <p>Review customer vehicle registrations and approve or reject submitted vehicles.</p>
+            <a href="vehicles.html" class="primary-button">
+                Manage Vehicles
+            </a>
+        </div>
+
+        <div class="service-card">
+            <h3>Customer Management</h3>
+            <p>View and manage customer accounts and their registration information.</p>
+            <span class="caption">Coming soon</span>
+        </div>
+
+        <div class="service-card">
+            <h3>Mechanic Management</h3>
+            <p>Review mechanic registrations, qualifications and supporting documents.</p>
+            <span class="caption">Coming soon</span>
+        </div>
+
+        <div class="service-card">
+            <h3>Repair Requests</h3>
+            <p>Monitor repair requests, assign service providers and review repair progress.</p>
+            <span class="caption">Coming soon</span>
+        </div>
+
+        <div class="service-card">
+            <h3>Payments</h3>
+            <p>Monitor customer payments and record payment transactions.</p>
+            <span class="caption">Coming soon</span>
+        </div>
+
+        <div class="service-card">
+            <h3>Subscriptions</h3>
+            <p>Monitor customer packages, subscription status and repair eligibility.</p>
+            <span class="caption">Coming soon</span>
+        </div>
+
+    </section>
+
+</main>
+
+<script type="module">
+    import { supabase } from "../js/supabase.js";
+
+    const welcomeMessage = document.getElementById("welcomeMessage");
+    const signOutButton = document.getElementById("signOutButton");
+
+    async function verifyAdministrator() {
+        const { data: authData, error: authError } =
+            await supabase.auth.getUser();
+
+        if (authError || !authData.user) {
+            window.location.replace("login.html");
+            return;
+        }
+
+        if (!authData.user.email_confirmed_at) {
+            await supabase.auth.signOut();
+            window.location.replace("login.html");
+            return;
+        }
+
+        const { data: roleData, error: roleError } = await supabase
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", authData.user.id)
+            .eq("role", "admin")
+            .maybeSingle();
+
+        if (roleError || !roleData) {
+            await supabase.auth.signOut();
+            document.body.innerHTML = `
+                <main class="container section">
+                    <h1>Access Denied</h1>
+                    <p>This account does not have administrator permissions.</p>
+                    <a href="login.html" class="primary-button">
+                        Return to Administrator Login
+                    </a>
+                </main>
+            `;
+            return;
+        }
+
+        const name =
+            authData.user.user_metadata?.full_name || "Administrator";
+
+        welcomeMessage.textContent =
+            `Welcome, ${name}. You are signed in to the DMC administration system.`;
+    }
+
+    signOutButton.addEventListener("click", async () => {
+        await supabase.auth.signOut();
+        window.location.replace("login.html");
+    });
+
+    verifyAdministrator();
+</script>
+
+</body>
+</html>
