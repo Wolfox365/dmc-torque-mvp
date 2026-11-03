@@ -1,0 +1,300 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Manage your registered vehicles at DMC Torque Repair.">
+    <title>My Vehicles | DMC Torque Repair</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<header class="header">
+    <div class="container">
+        <a href="../index.html" class="logo">
+            DMC <span>TORQUE REPAIR</span>
+        </a>
+
+        <nav>
+            <a href="dashboard.html">Dashboard</a>
+            <button id="logout-button" type="button">Sign Out</button>
+        </nav>
+    </div>
+</header>
+
+<main class="section">
+    <div class="container">
+
+        <h1>My Vehicles</h1>
+        <p>Register and manage your vehicles with DMC Torque Repair.</p>
+
+        <section style="margin-top:35px;max-width:650px;">
+            <h2>Register a Vehicle</h2>
+
+            <form id="vehicle-form" style="margin-top:20px;">
+
+                <label for="registration-number">Vehicle Registration Number *</label>
+                <input
+                    type="text"
+                    id="registration-number"
+                    required
+                    maxlength="20"
+                    placeholder="e.g. ABC 123 NW"
+                    style="display:block;width:100%;padding:12px;margin:8px 0 18px;"
+                >
+
+                <label for="make">Vehicle Make *</label>
+                <input
+                    type="text"
+                    id="make"
+                    required
+                    maxlength="60"
+                    placeholder="e.g. Toyota"
+                    style="display:block;width:100%;padding:12px;margin:8px 0 18px;"
+                >
+
+                <label for="model">Vehicle Model *</label>
+                <input
+                    type="text"
+                    id="model"
+                    required
+                    maxlength="60"
+                    placeholder="e.g. Corolla"
+                    style="display:block;width:100%;padding:12px;margin:8px 0 18px;"
+                >
+
+                <label for="year">Manufacturing Year</label>
+                <input
+                    type="number"
+                    id="year"
+                    min="1900"
+                    max="2100"
+                    placeholder="e.g. 2020"
+                    style="display:block;width:100%;padding:12px;margin:8px 0 18px;"
+                >
+
+                <label for="colour">Vehicle Colour</label>
+                <input
+                    type="text"
+                    id="colour"
+                    maxlength="40"
+                    placeholder="e.g. White"
+                    style="display:block;width:100%;padding:12px;margin:8px 0 18px;"
+                >
+
+                <label for="vin">Vehicle Identification Number (VIN)</label>
+                <input
+                    type="text"
+                    id="vin"
+                    maxlength="17"
+                    placeholder="Enter the 17-character VIN, if available"
+                    style="display:block;width:100%;padding:12px;margin:8px 0 18px;"
+                >
+
+                <button type="submit" class="primary-button" id="save-button">
+                    Register Vehicle
+                </button>
+
+                <p id="vehicle-message" role="status" aria-live="polite"
+                    style="margin-top:20px;"></p>
+            </form>
+        </section>
+
+        <section style="margin-top:50px;">
+            <h2>My Registered Vehicles</h2>
+            <p>Vehicles associated with your customer account will appear below.</p>
+
+            <div id="vehicle-list" style="margin-top:20px;">
+                Loading vehicles...
+            </div>
+        </section>
+
+    </div>
+</main>
+
+<script type="module">
+    import { supabase } from "../js/supabase.js";
+
+    const form = document.getElementById("vehicle-form");
+    const message = document.getElementById("vehicle-message");
+    const vehicleList = document.getElementById("vehicle-list");
+    const saveButton = document.getElementById("save-button");
+    const logoutButton = document.getElementById("logout-button");
+
+    let currentUser = null;
+
+    async function checkAuthentication() {
+        const { data, error } = await supabase.auth.getUser();
+
+        if (error || !data.user) {
+            window.location.replace("login.html");
+            return false;
+        }
+
+        currentUser = data.user;
+
+        if (!currentUser.email_confirmed_at) {
+            await supabase.auth.signOut();
+            window.location.replace("login.html");
+            return false;
+        }
+
+        return true;
+    }
+
+    async function loadVehicles() {
+        vehicleList.textContent = "Loading vehicles...";
+
+        const { data, error } = await supabase
+            .from("vehicles")
+            .select("id, registration_number, make, model, year, colour, vin, verification_status, created_at")
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            vehicleList.textContent =
+                "Unable to load vehicles: " + error.message;
+            return;
+        }
+
+        if (!data || data.length === 0) {
+            vehicleList.textContent =
+                "You have not registered any vehicles yet.";
+            return;
+        }
+
+        vehicleList.replaceChildren();
+
+        data.forEach((vehicle) => {
+            const card = document.createElement("div");
+            card.className = "service-card";
+            card.style.marginBottom = "18px";
+
+            const title = document.createElement("h3");
+            title.textContent =
+                vehicle.make + " " + vehicle.model;
+
+            const registration = document.createElement("p");
+            registration.textContent =
+                "Registration: " + vehicle.registration_number;
+
+            const year = document.createElement("p");
+            year.textContent =
+                "Year: " + (vehicle.year || "Not provided");
+
+            const colour = document.createElement("p");
+            colour.textContent =
+                "Colour: " + (vehicle.colour || "Not provided");
+
+            const status = document.createElement("p");
+            status.textContent =
+                "Verification status: " +
+                (vehicle.verification_status || "Pending");
+
+            card.append(title, registration, year, colour, status);
+            vehicleList.appendChild(card);
+        });
+    }
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        message.textContent = "";
+
+        const registrationNumber = document
+            .getElementById("registration-number")
+            .value.trim().toUpperCase();
+
+        const make = document.getElementById("make").value.trim();
+        const model = document.getElementById("model").value.trim();
+        const yearInput = document.getElementById("year").value;
+        const colour = document.getElementById("colour").value.trim();
+        const vin = document.getElementById("vin").value.trim().toUpperCase();
+
+        const year = yearInput ? Number(yearInput) : null;
+
+        if (year !== null &&
+            (!Number.isInteger(year) || year < 1900 || year > 2100)) {
+            message.textContent = "Please enter a valid manufacturing year.";
+            return;
+        }
+
+        if (vin && !/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) {
+            message.textContent =
+                "Please enter a valid 17-character VIN or leave it blank.";
+            return;
+        }
+
+        saveButton.disabled = true;
+        saveButton.textContent = "Registering...";
+
+        try {
+            const { data: authData, error: authError } =
+                await supabase.auth.getUser();
+
+            if (authError || !authData.user ||
+                !authData.user.email_confirmed_at) {
+                throw new Error("Your session is invalid. Please sign in again.");
+            }
+
+            const { error } = await supabase
+                .from("vehicles")
+                .insert({
+                    customer_id: authData.user.id,
+                    registration_number: registrationNumber,
+                    make: make,
+                    model: model,
+                    year: year,
+                    colour: colour || null,
+                    vin: vin || null
+                });
+
+            if (error) throw error;
+
+            message.textContent =
+                "Vehicle registered successfully. It is awaiting verification.";
+
+            form.reset();
+
+            await loadVehicles();
+
+        } catch (error) {
+            console.error("Vehicle registration error:", error);
+
+            if (error.code === "23505") {
+                message.textContent =
+                    "This registration number is already registered under your account.";
+            } else {
+                message.textContent =
+                    error.message || "Unable to register vehicle.";
+            }
+
+        } finally {
+            saveButton.disabled = false;
+            saveButton.textContent = "Register Vehicle";
+        }
+    });
+
+    logoutButton.addEventListener("click", async () => {
+        logoutButton.disabled = true;
+
+        const { error } = await supabase.auth.signOut();
+
+        if (error) {
+            message.textContent = error.message;
+            logoutButton.disabled = false;
+            return;
+        }
+
+        window.location.replace("login.html");
+    });
+
+    const authenticated = await checkAuthentication();
+
+    if (authenticated) {
+        await loadVehicles();
+    }
+</script>
+
+</body>
+</html>
