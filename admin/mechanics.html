@@ -1,0 +1,128 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mechanic Management | DMC Torque Repair</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<header class="header">
+    <div class="container">
+        <a href="../index.html" class="logo">
+            DMC <span>TORQUE REPAIR</span>
+        </a>
+        <nav>
+            <a href="dashboard.html">Admin Dashboard</a>
+            <button id="logout-button" type="button">Sign Out</button>
+        </nav>
+    </div>
+</header>
+
+<main class="section">
+    <div class="container">
+
+        <h1>Mechanic Management</h1>
+        <p>Review mechanic applications, qualifications and supporting documents.</p>
+
+        <button type="button" class="primary-button" id="refresh-button">
+            Refresh Applications
+        </button>
+
+        <p id="page-message" role="status" aria-live="polite"></p>
+
+        <section style="margin-top:30px;">
+            <h2>Pending Applications</h2>
+            <div id="pending-mechanics">Loading applications...</div>
+        </section>
+
+        <section style="margin-top:40px;">
+            <h2>Previously Reviewed Applications</h2>
+            <div id="reviewed-mechanics">Loading applications...</div>
+        </section>
+
+    </div>
+</main>
+
+<script type="module">
+    import { supabase } from "../js/supabase.js";
+
+    const pendingContainer =
+        document.getElementById("pending-mechanics");
+
+    const reviewedContainer =
+        document.getElementById("reviewed-mechanics");
+
+    const message =
+        document.getElementById("page-message");
+
+    const refreshButton =
+        document.getElementById("refresh-button");
+
+    const logoutButton =
+        document.getElementById("logout-button");
+
+    async function checkAdminAccess() {
+        const { data, error } = await supabase.auth.getUser();
+
+        if (error || !data.user) {
+            window.location.replace("login.html");
+            return false;
+        }
+
+        if (!data.user.email_confirmed_at) {
+            await supabase.auth.signOut();
+            window.location.replace("login.html");
+            return false;
+        }
+
+        const { data: role, error: roleError } = await supabase
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", data.user.id)
+            .eq("role", "admin")
+            .maybeSingle();
+
+        if (roleError || !role) {
+            document.body.replaceChildren();
+
+            const notice = document.createElement("h2");
+            notice.textContent = "Administrator access required.";
+
+            document.body.appendChild(notice);
+            return false;
+        }
+
+        return true;
+    }
+
+    function addText(parent, tag, value) {
+        const element = document.createElement(tag);
+        element.textContent = value;
+        parent.appendChild(element);
+        return element;
+    }
+
+    async function loadDocuments(providerId, container) {
+        const { data: documents, error } = await supabase
+            .from("provider_documents")
+            .select(`
+                id,
+                provider_id,
+                document_type,
+                original_filename,
+                storage_path,
+                content_type,
+                file_size_bytes,
+                verification_status,
+                rejection_reason,
+                created_at
+            `)
+            .eq("provider_id", providerId)
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            addText(
+               
