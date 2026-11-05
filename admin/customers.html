@@ -1,0 +1,289 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Management | DMC Torque Repair</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<header class="header">
+    <div class="container">
+        <a href="../index.html" class="logo">
+            DMC <span>TORQUE REPAIR</span>
+        </a>
+        <nav>
+            <a href="dashboard.html">Admin Dashboard</a>
+            <button id="logout-button" type="button">Sign Out</button>
+        </nav>
+    </div>
+</header>
+
+<main class="section">
+    <div class="container">
+
+        <h1>Customer Management</h1>
+        <p>View registered customers and manage their account status.</p>
+
+        <div style="margin:25px 0;">
+            <button type="button" class="primary-button" id="refresh-button">
+                Refresh Customers
+            </button>
+        </div>
+
+        <p id="page-message" role="status" aria-live="polite"></p>
+
+        <section style="margin-top:30px;">
+            <h2>Registered Customers</h2>
+            <div id="customer-list">Loading customers...</div>
+        </section>
+
+    </div>
+</main>
+
+<script type="module">
+    import { supabase } from "../js/supabase.js";
+
+    const customerList = document.getElementById("customer-list");
+    const message = document.getElementById("page-message");
+    const refreshButton = document.getElementById("refresh-button");
+    const logoutButton = document.getElementById("logout-button");
+
+    let currentUser = null;
+
+    async function checkAdminAccess() {
+        const { data, error } = await supabase.auth.getUser();
+
+        if (error || !data.user) {
+            window.location.replace("login.html");
+            return false;
+        }
+
+        currentUser = data.user;
+
+        if (!currentUser.email_confirmed_at) {
+            await supabase.auth.signOut();
+            window.location.replace("login.html");
+            return false;
+        }
+
+        const { data: roleRecord, error: roleError } = await supabase
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", currentUser.id)
+            .eq("role", "admin")
+            .maybeSingle();
+
+        if (roleError || !roleRecord) {
+            document.body.replaceChildren();
+
+            const notice = document.createElement("h2");
+            notice.textContent =
+                "Access denied. This account is not authorised to access the administrator portal.";
+
+            document.body.appendChild(notice);
+            return false;
+        }
+
+        return true;
+    }
+
+    function createCustomerCard(customer, profile) {
+        const card = document.createElement("div");
+        card.className = "service-card";
+        card.style.marginBottom = "20px";
+
+        const name = document.createElement("h3");
+        name.textContent = profile?.full_name || "Name not provided";
+
+        const details = [
+            "Phone: " + (profile?.phone || "Not provided"),
+            "Customer ID: " + customer.id,
+            "Account status: " + customer.account_status,
+            "Registration date: " +
+                (customer.created_at
+                    ? new Date(customer.created_at).toLocaleDateString()
+                    : "Not available")
+        ];
+
+        card.appendChild(name);
+
+        details.forEach(detail => {
+            const paragraph = document.createElement("p");
+            paragraph.textContent = detail;
+            card.appendChild(paragraph);
+        });
+
+        const statusLabel = document.createElement("label");
+        statusLabel.textContent = "Change account status: ";
+        statusLabel.style.display = "block";
+        statusLabel.style.marginTop = "15px";
+
+        const statusSelect = document.createElement("select");
+        statusSelect.style.padding = "10px";
+        statusSelect.style.marginTop = "8px";
+
+        const statuses = [
+            { value: "active", label: "Active" },
+            { value: "suspended", label: "Suspended" },
+            { value: "closed", label: "Closed" }
+        ];
+
+        statuses.forEach(status => {
+            const option = document.createElement("option");
+            option.value = status.value;
+            option.textContent = status.label;
+            statusSelect.appendChild(option);
+        });
+
+        statusSelect.value = customer.account_status;
+
+        const saveButton = document.createElement("button");
+        saveButton.type = "button";
+        saveButton.className = "primary-button";
+        saveButton.textContent = "Update Account Status";
+        saveButton.style.display = "block";
+        saveButton.style.marginTop = "12px";
+
+        saveButton.addEventListener("click", () => {
+            updateCustomerStatus(
+                customer.id,
+                customer.account_status,
+                statusSelect.value,
+                saveButton,
+                statusSelect
+            );
+        });
+
+        card.append(statusLabel, statusSelect, saveButton);
+
+        return card;
+    }
+
+    async function updateCustomerStatus(
+        customerId,
+        currentStatus,
+        newStatus,
+        button,
+        select
+    ) {
+        if (newStatus === currentStatus) {
+            message.textContent = "The account already has this status.";
+            return;
+        }
+
+        const confirmation = window.confirm(
+            "Are you sure you want to change this customer's account status to " +
+            newStatus + "?"
+        );
+
+        if (!confirmation) {
+            select.value = currentStatus;
+            return;
+        }
+
+        button.disabled = true;
+        select.disabled = true;
+        message.textContent = "Updating customer account status...";
+
+        try {
+            const { error } = await supabase.rpc(
+                "admin_set_customer_status",
+                {
+                    p_customer_id: customerId,
+                    p_status: newStatus
+                }
+            );
+
+            if (error) throw error;
+
+            message.textContent =
+                "Customer account status successfully updated to " +
+                newStatus + ".";
+
+            await loadCustomers();
+
+        } catch (error) {
+            console.error("Customer status update error:", error);
+
+            message.textContent =
+                error.message || "Unable to update customer account status.";
+
+            button.disabled = false;
+            select.disabled = false;
+            select.value = currentStatus;
+        }
+    }
+
+    async function loadCustomers() {
+        customerList.textContent = "Loading customers...";
+        message.textContent = "";
+
+        try {
+            const { data: customers, error: customerError } = await supabase
+                .from("customers")
+                .select("id, account_status, created_at")
+                .order("created_at", { ascending: false });
+
+            if (customerError) throw customerError;
+
+            if (!customers || customers.length === 0) {
+                customerList.textContent =
+                    "No customer accounts have been registered yet.";
+                return;
+            }
+
+            const customerIds = customers.map(customer => customer.id);
+
+            const { data: profiles, error: profileError } = await supabase
+                .from("profiles")
+                .select("id, full_name, phone")
+                .in("id", customerIds);
+
+            if (profileError) throw profileError;
+
+            const profileMap = new Map(
+                (profiles || []).map(profile => [profile.id, profile])
+            );
+
+            customerList.replaceChildren();
+
+            customers.forEach(customer => {
+                const profile = profileMap.get(customer.id);
+
+                customerList.appendChild(
+                    createCustomerCard(customer, profile)
+                );
+            });
+
+        } catch (error) {
+            console.error("Customer loading error:", error);
+
+            customerList.textContent =
+                "Unable to load customer records: " + error.message;
+        }
+    }
+
+    refreshButton.addEventListener("click", loadCustomers);
+
+    logoutButton.addEventListener("click", async () => {
+        const { error } = await supabase.auth.signOut();
+
+        if (error) {
+            message.textContent = error.message;
+            return;
+        }
+
+        window.location.replace("login.html");
+    });
+
+    if (await checkAdminAccess()) {
+        await loadCustomers();
+    }
+</script>
+
+</body>
+</html>
+```
