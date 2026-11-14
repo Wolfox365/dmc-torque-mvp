@@ -237,19 +237,23 @@
                 throw new Error("Your session is invalid. Please sign in again.");
             }
 
-            const { error } = await supabase
-                .from("vehicles")
-                .insert({
-                    customer_id: authData.user.id,
-                    registration_number: registrationNumber,
-                    make: make,
-                    model: model,
-                    year: year,
-                    colour: colour || null,
-                    vin: vin || null
-                });
+            const { data, error } = await supabase.rpc(
+    "customer_register_vehicle",
+    {
+        p_registration_number: registrationNumber,
+        p_make: make,
+        p_model: model,
+        p_year: year,
+        p_colour: colour || null,
+        p_vin: vin || null
+    }
+);
 
-            if (error) throw error;
+if (error) throw error;
+
+if (!data) {
+    throw new Error("Vehicle registration could not be confirmed.");
+}
 
             message.textContent =
                 "Vehicle registered successfully. It is awaiting verification.";
