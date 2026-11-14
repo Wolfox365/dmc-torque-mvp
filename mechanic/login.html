@@ -1,0 +1,143 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mechanic Login | DMC Torque Repair</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+
+<header class="header">
+    <div class="container">
+        <a href="../index.html" class="logo">
+            DMC <span>TORQUE REPAIR</span>
+        </a>
+
+        <nav>
+            <a href="../index.html">Home</a>
+            <a href="register.html">Register</a>
+        </nav>
+    </div>
+</header>
+
+<main class="section">
+    <div class="container">
+
+        <h1>Mechanic Login</h1>
+        <p>Sign in to your DMC Torque Repair mechanic account.</p>
+
+        <form id="login-form">
+
+            <label for="email">Email Address</label>
+            <input
+                type="email"
+                id="email"
+                required
+                autocomplete="email"
+            >
+
+            <label for="password">Password</label>
+            <input
+                type="password"
+                id="password"
+                required
+                autocomplete="current-password"
+            >
+
+            <button
+                type="submit"
+                class="primary-button"
+                id="login-button"
+            >
+                Sign In
+            </button>
+
+        </form>
+
+        <p id="form-message" role="status" aria-live="polite"></p>
+
+        <p>
+            Don't have an account?
+            <a href="register.html">Register as a mechanic</a>.
+        </p>
+
+    </div>
+</main>
+
+<script type="module">
+    import { supabase } from "../js/supabase.js";
+
+    const form = document.getElementById("login-form");
+    const button = document.getElementById("login-button");
+    const message = document.getElementById("form-message");
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+
+        button.disabled = true;
+        button.textContent = "Signing In...";
+        message.textContent = "";
+
+        try {
+            const { data, error } = await supabase.auth.signInWithPassword({
+                email,
+                password
+            });
+
+            if (error) throw error;
+
+            const user = data.user;
+
+            if (!user.email_confirmed_at) {
+                await supabase.auth.signOut();
+                throw new Error("Please verify your email address before signing in.");
+            }
+
+            const { data: role, error: roleError } = await supabase
+                .from("user_roles")
+                .select("role")
+                .eq("user_id", user.id)
+                .eq("role", "mechanic")
+                .maybeSingle();
+
+            if (roleError) throw roleError;
+
+            if (!role) {
+                await supabase.auth.signOut();
+                throw new Error("This account is not registered as a mechanic.");
+            }
+
+            const { data: provider, error: providerError } = await supabase
+                .from("providers")
+                .select("application_status")
+                .eq("id", user.id)
+                .maybeSingle();
+
+            if (providerError) throw providerError;
+
+            if (!provider) {
+                await supabase.auth.signOut();
+                throw new Error("Your mechanic application could not be found. Please contact DMC support.");
+            }
+
+            window.location.replace("dashboard.html");
+
+        } catch (error) {
+            message.textContent = error.message;
+            message.style.color = "red";
+
+        } finally {
+            button.disabled = false;
+            button.textContent = "Sign In";
+        }
+    });
+</script>
+
+</body>
+</html>
