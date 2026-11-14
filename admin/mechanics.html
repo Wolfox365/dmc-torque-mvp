@@ -6,7 +6,137 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mechanic Management | DMC Torque Repair</title>
     <link rel="stylesheet" href="../css/style.css">
+
+    <style>
+        .management-section {
+            margin-top: 25px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .section-toggle {
+            cursor: pointer;
+            padding: 17px;
+            background: #f4f4f4;
+            font-weight: bold;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .section-toggle::-webkit-details-marker {
+            display: none;
+        }
+
+        .section-toggle::after {
+            content: "+";
+            font-size: 20px;
+        }
+
+        details[open] > .section-toggle::after {
+            content: "−";
+        }
+
+        .section-content {
+            padding: 15px;
+        }
+
+        .mechanic-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+
+        .mechanic-summary {
+            cursor: pointer;
+            padding: 15px;
+            background: #fff;
+            font-weight: bold;
+        }
+
+        .mechanic-content {
+            padding: 18px;
+            border-top: 1px solid #ddd;
+        }
+
+        .information-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+        }
+
+        .information-item {
+            background: #f7f7f7;
+            padding: 12px;
+            border-radius: 6px;
+            overflow-wrap: anywhere;
+        }
+
+        .information-item strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .document-card {
+            border: 1px solid #ddd;
+            padding: 14px;
+            border-radius: 7px;
+            margin-bottom: 12px;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .reject-button {
+            background: #a83232;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .approve-button {
+            background: #237547;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .document-link {
+            display: inline-block;
+            margin: 8px 0;
+        }
+
+        .status-label {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 5px;
+            background: #eee;
+            margin-top: 5px;
+        }
+
+        .empty-message {
+            padding: 15px;
+            color: #666;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
 </head>
+
 <body>
 
 <header class="header">
@@ -14,6 +144,7 @@
         <a href="../index.html" class="logo">
             DMC <span>TORQUE REPAIR</span>
         </a>
+
         <nav>
             <a href="dashboard.html">Admin Dashboard</a>
             <button id="logout-button" type="button">Sign Out</button>
@@ -25,7 +156,10 @@
     <div class="container">
 
         <h1>Mechanic Management</h1>
-        <p>Review mechanic applications, qualifications and supporting documents.</p>
+
+        <p>
+            Review mechanic applications, qualifications and supporting documents.
+        </p>
 
         <button type="button" class="primary-button" id="refresh-button">
             Refresh Applications
@@ -33,15 +167,27 @@
 
         <p id="page-message" role="status" aria-live="polite"></p>
 
-        <section style="margin-top:30px;">
-            <h2>Pending Applications</h2>
-            <div id="pending-mechanics">Loading applications...</div>
-        </section>
+        <details class="management-section">
+            <summary class="section-toggle">
+                Pending Applications
+                <span id="pending-count">0</span>
+            </summary>
 
-        <section style="margin-top:40px;">
-            <h2>Previously Reviewed Applications</h2>
-            <div id="reviewed-mechanics">Loading applications...</div>
-        </section>
+            <div class="section-content" id="pending-mechanics">
+                Loading applications...
+            </div>
+        </details>
+
+        <details class="management-section">
+            <summary class="section-toggle">
+                Previously Reviewed Applications
+                <span id="reviewed-count">0</span>
+            </summary>
+
+            <div class="section-content" id="reviewed-mechanics">
+                Loading applications...
+            </div>
+        </details>
 
     </div>
 </main>
@@ -63,6 +209,44 @@
 
     const logoutButton =
         document.getElementById("logout-button");
+
+    const pendingCount =
+        document.getElementById("pending-count");
+
+    const reviewedCount =
+        document.getElementById("reviewed-count");
+
+    let currentAdminId = null;
+
+    function showMessage(text, isError = false) {
+        message.textContent = text;
+        message.style.color = isError ? "#b00020" : "#237547";
+    }
+
+    function addText(parent, tag, value) {
+        const element = document.createElement(tag);
+        element.textContent = value ?? "Not provided";
+        parent.appendChild(element);
+        return element;
+    }
+
+    function formatLabel(value) {
+        return value
+            .replace(/_/g, " ")
+            .replace(/\b\w/g, letter => letter.toUpperCase());
+    }
+
+    function formatValue(value) {
+        if (value === null || value === undefined || value === "") {
+            return "Not provided";
+        }
+
+        if (typeof value === "object") {
+            return JSON.stringify(value);
+        }
+
+        return String(value);
+    }
 
     async function checkAdminAccess() {
         const { data, error } = await supabase.auth.getUser();
@@ -88,21 +272,17 @@
         if (roleError || !role) {
             document.body.replaceChildren();
 
-            const notice = document.createElement("h2");
-            notice.textContent = "Administrator access required.";
+            addText(
+                document.body,
+                "h2",
+                "Administrator access required."
+            );
 
-            document.body.appendChild(notice);
             return false;
         }
 
+        currentAdminId = data.user.id;
         return true;
-    }
-
-    function addText(parent, tag, value) {
-        const element = document.createElement(tag);
-        element.textContent = value;
-        parent.appendChild(element);
-        return element;
     }
 
     async function loadDocuments(providerId, container) {
@@ -124,5 +304,381 @@
             .order("created_at", { ascending: false });
 
         if (error) {
+            addText(container, "p", "Could not load documents: " + error.message);
+            return;
+        }
+
+        const heading = addText(container, "h4", "Supporting Documents");
+
+        if (!documents || documents.length === 0) {
+            addText(container, "p", "No documents have been submitted.");
+            return;
+        }
+
+        for (const document of documents) {
+            const card = document.createElement("div");
+            card.className = "document-card";
+
+            addText(card, "h4", formatLabel(document.document_type));
+            addText(card, "p", "File: " + formatValue(document.original_filename));
+            addText(card, "p", "Status: " + formatValue(document.verification_status));
             addText(
-               
+                card,
+                "p",
+                "File size: " +
+                (document.file_size_bytes
+                    ? (document.file_size_bytes / 1024 / 1024).toFixed(2) + " MB"
+                    : "Not provided")
+            );
+
+            if (document.rejection_reason) {
+                addText(card, "p", "Rejection reason: " + document.rejection_reason);
+            }
+
+            const { data: signedData, error: signedError } =
+                await supabase.storage
+                    .from("provider-documents")
+                    .createSignedUrl(document.storage_path, 300);
+
+            if (signedError) {
+                addText(card, "p", "Document preview unavailable: " + signedError.message);
+            } else {
+                const link = document.createElement("a");
+                link.href = signedData.signedUrl;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.className = "document-link";
+                link.textContent = "View / Download Document";
+                card.appendChild(link);
+            }
+
+            if (document.verification_status === "pending") {
+                const buttons = document.createElement("div");
+                buttons.className = "action-buttons";
+
+                const approveButton = document.createElement("button");
+                approveButton.type = "button";
+                approveButton.className = "approve-button";
+                approveButton.textContent = "Approve Document";
+
+                approveButton.addEventListener("click", async () => {
+                    await reviewDocument(document.id, "approved");
+                });
+
+                const rejectButton = document.createElement("button");
+                rejectButton.type = "button";
+                rejectButton.className = "reject-button";
+                rejectButton.textContent = "Reject Document";
+
+                rejectButton.addEventListener("click", async () => {
+                    const reason = window.prompt(
+                        "Enter the reason for rejecting this document:"
+                    );
+
+                    if (reason === null) return;
+
+                    if (reason.trim().length < 5) {
+                        showMessage("Please provide a rejection reason of at least 5 characters.", true);
+                        return;
+                    }
+
+                    await reviewDocument(document.id, "rejected", reason.trim());
+                });
+
+                buttons.append(approveButton, rejectButton);
+                card.appendChild(buttons);
+            }
+
+            container.appendChild(card);
+        }
+    }
+
+    async function reviewDocument(documentId, status, reason = null) {
+        if (!confirm("Are you sure you want to " + status + " this document?")) {
+            return;
+        }
+
+        try {
+            const { error } = await supabase.rpc(
+                "admin_review_provider_document",
+                {
+                    p_document_id: documentId,
+                    p_status: status,
+                    p_rejection_reason: reason
+                }
+            );
+
+            if (error) throw error;
+
+            showMessage("Document successfully " + status + ".");
+            await loadMechanics();
+
+        } catch (error) {
+            showMessage(error.message, true);
+        }
+    }
+
+    async function reviewMechanic(providerId, status) {
+        let reason = null;
+
+        if (status === "rejected") {
+            reason = window.prompt(
+                "Enter the reason for rejecting this mechanic application:"
+            );
+
+            if (reason === null) return;
+
+            reason = reason.trim();
+
+            if (reason.length < 5) {
+                showMessage("Please provide a rejection reason of at least 5 characters.", true);
+                return;
+            }
+        }
+
+        if (!confirm("Are you sure you want to " + status + " this mechanic application?")) {
+            return;
+        }
+
+        try {
+            const { error } = await supabase.rpc(
+                "admin_review_provider",
+                {
+                    p_provider_id: providerId,
+                    p_status: status,
+                    p_rejection_reason: reason
+                }
+            );
+
+            if (error) throw error;
+
+            showMessage("Mechanic application successfully " + status + ".");
+            await loadMechanics();
+
+        } catch (error) {
+            showMessage(error.message, true);
+        }
+    }
+
+    function createInformationGrid(parent, entries) {
+        const grid = document.createElement("div");
+        grid.className = "information-grid";
+
+        for (const [label, value] of entries) {
+            const item = document.createElement("div");
+            item.className = "information-item";
+
+            addText(item, "strong", formatLabel(label));
+            addText(item, "span", formatValue(value));
+
+            grid.appendChild(item);
+        }
+
+        parent.appendChild(grid);
+    }
+
+    async function createMechanicCard(provider, profile, reviewerProfile) {
+        const details = document.createElement("details");
+        details.className = "mechanic-card";
+
+        const summary = document.createElement("summary");
+        summary.className = "mechanic-summary";
+
+        const name = profile?.full_name || "Name not provided";
+        summary.textContent =
+            name + " — " + formatLabel(provider.application_status || "pending");
+
+        details.appendChild(summary);
+
+        const content = document.createElement("div");
+        content.className = "mechanic-content";
+
+        addText(content, "h3", "Applicant Information");
+
+        createInformationGrid(content, [
+            ["Full Name", profile?.full_name],
+            ["Phone Number", profile?.phone],
+            ["Provider ID", provider.id],
+            ["Application Status", provider.application_status]
+        ]);
+
+        addText(content, "h3", "Provider Information");
+
+        const excludedFields = new Set([
+            "id",
+            "created_at",
+            "updated_at",
+            "reviewed_by",
+            "reviewed_at"
+        ]);
+
+        const providerEntries = Object.entries(provider)
+            .filter(([key]) => !excludedFields.has(key));
+
+        createInformationGrid(content, providerEntries);
+
+        if (provider.reviewed_by || provider.reviewed_at) {
+            addText(content, "h3", "Review Information");
+
+            createInformationGrid(content, [
+                ["Reviewed By", reviewerProfile?.full_name || provider.reviewed_by],
+                ["Reviewed At", provider.reviewed_at]
+            ]);
+        }
+
+        if (provider.rejection_reason) {
+            addText(content, "p", "Application rejection reason: " + provider.rejection_reason);
+        }
+
+        addText(content, "h3", "Qualification Documents");
+
+        const documentsContainer = document.createElement("div");
+        content.appendChild(documentsContainer);
+
+        await loadDocuments(provider.id, documentsContainer);
+
+        if (
+            provider.application_status === "pending" ||
+            provider.application_status === "under_review"
+        ) {
+            const buttons = document.createElement("div");
+            buttons.className = "action-buttons";
+
+            const approveButton = document.createElement("button");
+            approveButton.type = "button";
+            approveButton.className = "approve-button";
+            approveButton.textContent = "Approve Mechanic";
+
+            approveButton.addEventListener("click", async () => {
+                await reviewMechanic(provider.id, "approved");
+            });
+
+            const rejectButton = document.createElement("button");
+            rejectButton.type = "button";
+            rejectButton.className = "reject-button";
+            rejectButton.textContent = "Reject Application";
+
+            rejectButton.addEventListener("click", async () => {
+                await reviewMechanic(provider.id, "rejected");
+            });
+
+            buttons.append(approveButton, rejectButton);
+            content.appendChild(buttons);
+        }
+
+        details.appendChild(content);
+
+        return details;
+    }
+
+    async function loadMechanics() {
+        pendingContainer.textContent = "Loading applications...";
+        reviewedContainer.textContent = "Loading applications...";
+
+        refreshButton.disabled = true;
+
+        try {
+            const { data: providers, error } = await supabase
+                .from("providers")
+                .select("*")
+                .order("created_at", { ascending: false });
+
+            if (error) throw error;
+
+            const providerRows = providers || [];
+
+            const profileIds = [
+                ...new Set([
+                    ...providerRows.map(provider => provider.id),
+                    ...providerRows.map(provider => provider.reviewed_by).filter(Boolean)
+                ])
+            ];
+
+            let profiles = [];
+
+            if (profileIds.length > 0) {
+                const { data, error: profileError } = await supabase
+                    .from("profiles")
+                    .select("id, full_name, phone")
+                    .in("id", profileIds);
+
+                if (profileError) throw profileError;
+
+                profiles = data || [];
+            }
+
+            const profileMap = new Map(
+                profiles.map(profile => [profile.id, profile])
+            );
+
+            pendingContainer.replaceChildren();
+            reviewedContainer.replaceChildren();
+
+            const pending = providerRows.filter(provider =>
+                ["pending", "under_review"].includes(provider.application_status)
+            );
+
+            const reviewed = providerRows.filter(provider =>
+                !["pending", "under_review"].includes(provider.application_status)
+            );
+
+            pendingCount.textContent = pending.length;
+            reviewedCount.textContent = reviewed.length;
+
+            if (pending.length === 0) {
+                addText(pendingContainer, "p", "There are no pending mechanic applications.");
+            }
+
+            for (const provider of pending) {
+                const card = await createMechanicCard(
+                    provider,
+                    profileMap.get(provider.id),
+                    profileMap.get(provider.reviewed_by)
+                );
+
+                pendingContainer.appendChild(card);
+            }
+
+            if (reviewed.length === 0) {
+                addText(reviewedContainer, "p", "No previously reviewed applications.");
+            }
+
+            for (const provider of reviewed) {
+                const card = await createMechanicCard(
+                    provider,
+                    profileMap.get(provider.id),
+                    profileMap.get(provider.reviewed_by)
+                );
+
+                reviewedContainer.appendChild(card);
+            }
+
+            showMessage("Mechanic applications loaded successfully.");
+
+        } catch (error) {
+            pendingContainer.textContent = "Could not load mechanic applications.";
+            reviewedContainer.textContent = "Could not load reviewed applications.";
+
+            showMessage(error.message, true);
+
+        } finally {
+            refreshButton.disabled = false;
+        }
+    }
+
+    refreshButton.addEventListener("click", loadMechanics);
+
+    logoutButton.addEventListener("click", async () => {
+        await supabase.auth.signOut();
+        window.location.replace("login.html");
+    });
+
+    const authorised = await checkAdminAccess();
+
+    if (authorised) {
+        await loadMechanics();
+    }
+</script>
+
+</body>
+</html>
