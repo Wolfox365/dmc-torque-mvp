@@ -285,113 +285,143 @@
         return true;
     }
 
-    async function loadDocuments(providerId, container) {
-        const { data: documents, error } = await supabase
-            .from("provider_documents")
-            .select(`
-                id,
-                provider_id,
-                document_type,
-                original_filename,
-                storage_path,
-                content_type,
-                file_size_bytes,
-                verification_status,
-                rejection_reason,
-                created_at
-            `)
-            .eq("provider_id", providerId)
-            .order("created_at", { ascending: false });
 
-        if (error) {
-            addText(container, "p", "Could not load documents: " + error.message);
-            return;
-        }
+async function loadDocuments(providerId, container) {
+    const { data: documents, error } = await supabase
+        .from("provider_documents")
+        .select(`
+            id,
+            provider_id,
+            document_type,
+            original_filename,
+            storage_path,
+            content_type,
+            file_size_bytes,
+            verification_status,
+            rejection_reason,
+            created_at
+        `)
+        .eq("provider_id", providerId)
+        .order("created_at", { ascending: false });
 
-        const heading = addText(container, "h4", "Supporting Documents");
+    if (error) {
+        addText(container, "p", "Could not load documents: " + error.message);
+        return;
+    }
 
-        if (!documents || documents.length === 0) {
-            addText(container, "p", "No documents have been submitted.");
-            return;
-        }
+    addText(container, "h4", "Supporting Documents");
 
-        for (const document of documents) {
-            const card = document.createElement("div");
-            card.className = "document-card";
+    if (!documents || documents.length === 0) {
+        addText(container, "p", "No documents have been submitted.");
+        return;
+    }
 
-            addText(card, "h4", formatLabel(document.document_type));
-            addText(card, "p", "File: " + formatValue(document.original_filename));
-            addText(card, "p", "Status: " + formatValue(document.verification_status));
+    for (const providerDocument of documents) {
+        const card = document.createElement("div");
+        card.className = "document-card";
+
+        addText(card, "h4", formatLabel(providerDocument.document_type));
+
+        addText(
+            card,
+            "p",
+            "File: " + formatValue(providerDocument.original_filename)
+        );
+
+        addText(
+            card,
+            "p",
+            "Status: " + formatValue(providerDocument.verification_status)
+        );
+
+        addText(
+            card,
+            "p",
+            "File size: " +
+            (providerDocument.file_size_bytes
+                ? (providerDocument.file_size_bytes / 1024 / 1024).toFixed(2) + " MB"
+                : "Not provided")
+        );
+
+        if (providerDocument.rejection_reason) {
             addText(
                 card,
                 "p",
-                "File size: " +
-                (document.file_size_bytes
-                    ? (document.file_size_bytes / 1024 / 1024).toFixed(2) + " MB"
-                    : "Not provided")
+                "Rejection reason: " + providerDocument.rejection_reason
             );
-
-            if (document.rejection_reason) {
-                addText(card, "p", "Rejection reason: " + document.rejection_reason);
-            }
-
-            const { data: signedData, error: signedError } =
-                await supabase.storage
-                    .from("provider-documents")
-                    .createSignedUrl(document.storage_path, 300);
-
-            if (signedError) {
-                addText(card, "p", "Document preview unavailable: " + signedError.message);
-            } else {
-                const link = document.createElement("a");
-                link.href = signedData.signedUrl;
-                link.target = "_blank";
-                link.rel = "noopener noreferrer";
-                link.className = "document-link";
-                link.textContent = "View / Download Document";
-                card.appendChild(link);
-            }
-
-            if (document.verification_status === "pending") {
-                const buttons = document.createElement("div");
-                buttons.className = "action-buttons";
-
-                const approveButton = document.createElement("button");
-                approveButton.type = "button";
-                approveButton.className = "approve-button";
-                approveButton.textContent = "Approve Document";
-
-                approveButton.addEventListener("click", async () => {
-                    await reviewDocument(document.id, "approved");
-                });
-
-                const rejectButton = document.createElement("button");
-                rejectButton.type = "button";
-                rejectButton.className = "reject-button";
-                rejectButton.textContent = "Reject Document";
-
-                rejectButton.addEventListener("click", async () => {
-                    const reason = window.prompt(
-                        "Enter the reason for rejecting this document:"
-                    );
-
-                    if (reason === null) return;
-
-                    if (reason.trim().length < 5) {
-                        showMessage("Please provide a rejection reason of at least 5 characters.", true);
-                        return;
-                    }
-
-                    await reviewDocument(document.id, "rejected", reason.trim());
-                });
-
-                buttons.append(approveButton, rejectButton);
-                card.appendChild(buttons);
-            }
-
-            container.appendChild(card);
         }
+
+        const { data: signedData, error: signedError } =
+            await supabase.storage
+                .from("provider-documents")
+                .createSignedUrl(providerDocument.storage_path, 300);
+
+        if (signedError) {
+            addText(
+                card,
+                "p",
+                "Document preview unavailable: " + signedError.message
+            );
+        } else {
+            const link = document.createElement("a");
+
+            link.href = signedData.signedUrl;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.className = "document-link";
+            link.textContent = "View / Download Document";
+
+            card.appendChild(link);
+        }
+
+        if (providerDocument.verification_status === "pending") {
+            const buttons = document.createElement("div");
+            buttons.className = "action-buttons";
+
+            const approveButton = document.createElement("button");
+            approveButton.type = "button";
+            approveButton.className = "approve-button";
+            approveButton.textContent = "Approve Document";
+
+            approveButton.addEventListener("click", async () => {
+                await reviewDocument(providerDocument.id, "approved");
+            });
+
+            const rejectButton = document.createElement("button");
+            rejectButton.type = "button";
+            rejectButton.className = "reject-button";
+            rejectButton.textContent = "Reject Document";
+
+            rejectButton.addEventListener("click", async () => {
+                const reason = window.prompt(
+                    "Enter the reason for rejecting this document:"
+                );
+
+                if (reason === null) return;
+
+                if (reason.trim().length < 5) {
+                    showMessage(
+                        "Please provide a rejection reason of at least 5 characters.",
+                        true
+                    );
+                    return;
+                }
+
+                await reviewDocument(
+                    providerDocument.id,
+                    "rejected",
+                    reason.trim()
+                );
+            });
+
+            buttons.append(approveButton, rejectButton);
+            card.appendChild(buttons);
+        }
+
+        container.appendChild(card);
     }
+}
+
 
     async function reviewDocument(documentId, status, reason = null) {
         if (!confirm("Are you sure you want to " + status + " this document?")) {
