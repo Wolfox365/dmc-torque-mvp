@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mechanic Registration | DMC Torque Repair</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+
+<header class="header">
+    <div class="container">
+        <a href="../index.html" class="logo">
+            DMC <span>TORQUE REPAIR</span>
+        </a>
+        <nav>
+            <a href="../index.html">Home</a>
+            <a href="login.html">Mechanic Login</a>
+        </nav>
+    </div>
+</header>
+
+<main class="section">
+    <div class="container">
+
+        <h1>Mechanic Registration</h1>
+
+        <p>
+            Register with DMC Torque Repair to apply as a service provider.
+            Your application will be reviewed before you can receive repair assignments.
+        </p>
+
+        <form id="registration-form">
+
+            <label for="full-name">Full Name</label>
+            <input
+                type="text"
+                id="full-name"
+                required
+                maxlength="120"
+                autocomplete="name"
+            >
+
+            <label for="phone">Phone Number</label>
+            <input
+                type="tel"
+                id="phone"
+                required
+                autocomplete="tel"
+                placeholder="+27..."
+            >
+
+            <label for="email">Email Address</label>
+            <input
+                type="email"
+                id="email"
+                required
+                autocomplete="email"
+            >
+
+            <label for="password">Password</label>
+            <input
+                type="password"
+                id="password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+            >
+
+            <label for="confirm-password">Confirm Password</label>
+            <input
+                type="password"
+                id="confirm-password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+            >
+
+            <button
+                type="submit"
+                class="primary-button"
+                id="register-button"
+            >
+                Create Mechanic Account
+            </button>
+
+        </form>
+
+        <p id="form-message" role="status" aria-live="polite"></p>
+
+        <p>
+            Already registered?
+            <a href="login.html">Sign in here</a>.
+        </p>
+
+    </div>
+</main>
+
+<script type="module">
+    import { supabase } from "../js/supabase.js";
+
+    const form = document.getElementById("registration-form");
+    const button = document.getElementById("register-button");
+    const message = document.getElementById("form-message");
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const fullName = document.getElementById("full-name").value.trim();
+        const phone = document.getElementById("phone").value.trim();
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+        const confirmPassword = document.getElementById("confirm-password").value;
+
+        message.textContent = "";
+
+        if (password !== confirmPassword) {
+            message.textContent = "Passwords do not match.";
+            return;
+        }
+
+        if (fullName.length === 0 || phone.length === 0) {
+            message.textContent = "Please complete all required fields.";
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Creating Account...";
+
+        try {
+            const { data, error } = await supabase.auth.signUp({
+                email,
+                password,
+                options: {
+                    emailRedirectTo:
+                        `${window.location.origin}/mechanic/login.html`,
+
+                    data: {
+                        full_name: fullName,
+                        phone: phone,
+                        account_type: "mechanic"
+                    }
+                }
+            });
+
+            if (error) throw error;
+
+            if (data.user && data.user.identities?.length === 0) {
+                throw new Error(
+                    "An account with this email may already exist. Please try signing in."
+                );
+            }
+
+            form.reset();
+
+            message.textContent =
+                "Registration submitted successfully. Please check your email to verify your account. After verification, sign in to continue your mechanic application.";
+
+            message.style.color = "green";
+
+        } catch (error) {
+            message.textContent = error.message;
+            message.style.color = "red";
+
+        } finally {
+            button.disabled = false;
+            button.textContent = "Create Mechanic Account";
+        }
+    });
+</script>
+
+</body>
+</html>
