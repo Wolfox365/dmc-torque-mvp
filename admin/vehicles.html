@@ -7,7 +7,74 @@
     <meta name="description" content="Administrator vehicle verification portal.">
     <title>Vehicle Verification | DMC Torque Repair</title>
     <link rel="stylesheet" href="../css/style.css">
+
+    <style>
+        .vehicle-section {
+            margin-top: 25px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .section-toggle {
+            padding: 18px;
+            background: #f3f3f3;
+            cursor: pointer;
+            font-weight: bold;
+            list-style-position: inside;
+        }
+
+        .section-content {
+            padding: 15px;
+        }
+
+        .customer-dropdown {
+            margin-bottom: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .customer-toggle {
+            padding: 15px;
+            cursor: pointer;
+            background: #fafafa;
+            font-weight: bold;
+            list-style-position: inside;
+        }
+
+        .customer-details {
+            padding: 18px;
+            border-top: 1px solid #ddd;
+        }
+
+        .customer-details h4 {
+            margin-top: 18px;
+        }
+
+        .review-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .review-actions button {
+            cursor: pointer;
+        }
+
+        .status-label {
+            font-weight: bold;
+            text-transform: capitalize;
+        }
+
+        .empty-message {
+            padding: 15px;
+            color: #666;
+        }
+    </style>
 </head>
+
 <body>
 
 <header class="header">
@@ -15,6 +82,7 @@
         <a href="../index.html" class="logo">
             DMC <span>TORQUE REPAIR</span>
         </a>
+
         <nav>
             <a href="dashboard.html">Admin Dashboard</a>
             <button id="logout-button" type="button">Sign Out</button>
@@ -36,15 +104,27 @@
 
         <p id="page-message" role="status" aria-live="polite"></p>
 
-        <section style="margin-top:30px;">
-            <h2>Pending Vehicle Registrations</h2>
-            <div id="pending-vehicles">Loading vehicles...</div>
-        </section>
+        <details class="vehicle-section">
+            <summary class="section-toggle">
+                Pending Vehicle Registrations
+                (<span id="pending-count">0</span>)
+            </summary>
 
-        <section style="margin-top:40px;">
-            <h2>Previously Reviewed Vehicles</h2>
-            <div id="reviewed-vehicles">Loading vehicles...</div>
-        </section>
+            <div class="section-content" id="pending-vehicles">
+                Loading vehicles...
+            </div>
+        </details>
+
+        <details class="vehicle-section">
+            <summary class="section-toggle">
+                Previously Reviewed Vehicles
+                (<span id="reviewed-count">0</span>)
+            </summary>
+
+            <div class="section-content" id="reviewed-vehicles">
+                Loading vehicles...
+            </div>
+        </details>
 
     </div>
 </main>
@@ -57,6 +137,12 @@
 
     const reviewedContainer =
         document.getElementById("reviewed-vehicles");
+
+    const pendingCount =
+        document.getElementById("pending-count");
+
+    const reviewedCount =
+        document.getElementById("reviewed-count");
 
     const message =
         document.getElementById("page-message");
@@ -132,110 +218,12 @@
         });
     }
 
-    function createParagraph(label, value) {
+    function addDetail(container, label, value) {
         const paragraph = document.createElement("p");
-        paragraph.textContent = label + ": " + (value || "Not provided");
-        return paragraph;
-    }
+        paragraph.textContent =
+            label + ": " + (value ?? "Not provided");
 
-    function createVehicleCard(vehicle, allowReview, profiles) {
-        const card = document.createElement("div");
-        card.className = "service-card";
-        card.style.marginBottom = "20px";
-
-        const title = document.createElement("h3");
-        title.textContent = vehicle.make + " " + vehicle.model;
-
-        card.appendChild(title);
-
-        const customer = profiles.get(vehicle.customer_id);
-
-        const customerHeading = document.createElement("h4");
-        customerHeading.textContent = "Customer Information";
-        card.appendChild(customerHeading);
-
-        card.append(
-            createParagraph("Customer name", customer?.full_name),
-            createParagraph("Phone", customer?.phone),
-            createParagraph("Customer account status", customer?.account_status)
-        );
-
-        const vehicleHeading = document.createElement("h4");
-        vehicleHeading.textContent = "Vehicle Information";
-        card.appendChild(vehicleHeading);
-
-        card.append(
-            createParagraph("Registration", vehicle.registration_number),
-            createParagraph("Make", vehicle.make),
-            createParagraph("Model", vehicle.model),
-            createParagraph("Year", vehicle.year),
-            createParagraph("Colour", vehicle.colour),
-            createParagraph("VIN", vehicle.vin),
-            createParagraph("Submitted", formatDate(vehicle.created_at)),
-            createParagraph("Verification status", vehicle.verification_status)
-        );
-
-        if (vehicle.verification_status !== "pending") {
-            card.append(
-                createParagraph(
-                    "Reviewed by administrator",
-                    profiles.get(vehicle.verified_by)?.full_name ||
-                    vehicle.verified_by
-                ),
-                createParagraph(
-                    "Review date",
-                    formatDate(vehicle.verified_at)
-                )
-            );
-        }
-
-        if (vehicle.rejection_reason) {
-            card.appendChild(
-                createParagraph("Rejection reason", vehicle.rejection_reason)
-            );
-        }
-
-        if (allowReview) {
-            const approveButton = document.createElement("button");
-            approveButton.type = "button";
-            approveButton.className = "primary-button";
-            approveButton.textContent = "Approve Vehicle";
-
-            const rejectButton = document.createElement("button");
-            rejectButton.type = "button";
-            rejectButton.textContent = "Reject Vehicle";
-            rejectButton.style.marginLeft = "10px";
-
-            approveButton.addEventListener("click", () => {
-                reviewVehicle(vehicle.id, "approved", null, [
-                    approveButton,
-                    rejectButton
-                ]);
-            });
-
-            rejectButton.addEventListener("click", () => {
-                const reason = window.prompt(
-                    "Enter the reason for rejecting this vehicle:"
-                );
-
-                if (reason === null) return;
-
-                if (!reason.trim()) {
-                    message.textContent =
-                        "A rejection reason is required.";
-                    return;
-                }
-
-                reviewVehicle(vehicle.id, "rejected", reason.trim(), [
-                    approveButton,
-                    rejectButton
-                ]);
-            });
-
-            card.append(approveButton, rejectButton);
-        }
-
-        return card;
+        container.appendChild(paragraph);
     }
 
     async function reviewVehicle(vehicleId, status, reason, buttons) {
@@ -274,6 +262,125 @@
 
             buttons.forEach(button => button.disabled = false);
         }
+    }
+
+    function createCustomerDropdown(vehicle, profiles, allowReview) {
+        const customer = profiles.get(vehicle.customer_id);
+
+        const dropdown = document.createElement("details");
+        dropdown.className = "customer-dropdown";
+
+        const summary = document.createElement("summary");
+        summary.className = "customer-toggle";
+
+        summary.textContent =
+            (customer?.full_name || "Customer name unavailable") +
+            " — " + vehicle.registration_number;
+
+        dropdown.appendChild(summary);
+
+        const content = document.createElement("div");
+        content.className = "customer-details";
+
+        const customerHeading = document.createElement("h4");
+        customerHeading.textContent = "Customer Information";
+        content.appendChild(customerHeading);
+
+        addDetail(content, "Customer name", customer?.full_name);
+        addDetail(content, "Phone number", customer?.phone);
+        addDetail(content, "Account status", customer?.account_status);
+
+        const vehicleHeading = document.createElement("h4");
+        vehicleHeading.textContent = "Vehicle Information";
+        content.appendChild(vehicleHeading);
+
+        addDetail(content, "Registration", vehicle.registration_number);
+        addDetail(content, "Make", vehicle.make);
+        addDetail(content, "Model", vehicle.model);
+        addDetail(content, "Year", vehicle.year);
+        addDetail(content, "Colour", vehicle.colour);
+        addDetail(content, "VIN", vehicle.vin);
+        addDetail(content, "Submitted", formatDate(vehicle.created_at));
+        addDetail(content, "Verification status", vehicle.verification_status);
+
+        if (!allowReview) {
+            const reviewHeading = document.createElement("h4");
+            reviewHeading.textContent = "Verification History";
+            content.appendChild(reviewHeading);
+
+            const reviewer = profiles.get(vehicle.verified_by);
+
+            addDetail(
+                content,
+                "Reviewed by",
+                reviewer?.full_name || vehicle.verified_by
+            );
+
+            addDetail(
+                content,
+                "Review date",
+                formatDate(vehicle.verified_at)
+            );
+
+            if (vehicle.rejection_reason) {
+                addDetail(
+                    content,
+                    "Rejection reason",
+                    vehicle.rejection_reason
+                );
+            }
+        }
+
+        if (allowReview) {
+            const actions = document.createElement("div");
+            actions.className = "review-actions";
+
+            const approveButton = document.createElement("button");
+            approveButton.type = "button";
+            approveButton.className = "primary-button";
+            approveButton.textContent = "Approve Vehicle";
+
+            const rejectButton = document.createElement("button");
+            rejectButton.type = "button";
+            rejectButton.textContent = "Reject Vehicle";
+
+            approveButton.addEventListener("click", () => {
+                reviewVehicle(
+                    vehicle.id,
+                    "approved",
+                    null,
+                    [approveButton, rejectButton]
+                );
+            });
+
+            rejectButton.addEventListener("click", () => {
+                const reason = window.prompt(
+                    "Enter the reason for rejecting this vehicle:"
+                );
+
+                if (reason === null) return;
+
+                if (!reason.trim()) {
+                    message.textContent =
+                        "A rejection reason is required.";
+                    return;
+                }
+
+                reviewVehicle(
+                    vehicle.id,
+                    "rejected",
+                    reason.trim(),
+                    [approveButton, rejectButton]
+                );
+            });
+
+            actions.append(approveButton, rejectButton);
+            content.appendChild(actions);
+        }
+
+        dropdown.appendChild(content);
+
+        return dropdown;
     }
 
     async function loadVehicles() {
@@ -331,7 +438,10 @@
                 if (customerError) throw customerError;
 
                 const customers = new Map(
-                    customerData.map(customer => [customer.id, customer])
+                    customerData.map(customer => [
+                        customer.id,
+                        customer
+                    ])
                 );
 
                 profileData.forEach(profile => {
@@ -351,6 +461,9 @@
                 vehicle => vehicle.verification_status !== "pending"
             );
 
+            pendingCount.textContent = pending.length;
+            reviewedCount.textContent = reviewed.length;
+
             pendingContainer.replaceChildren();
             reviewedContainer.replaceChildren();
 
@@ -360,7 +473,7 @@
             } else {
                 pending.forEach(vehicle => {
                     pendingContainer.appendChild(
-                        createVehicleCard(vehicle, true, profiles)
+                        createCustomerDropdown(vehicle, profiles, true)
                     );
                 });
             }
@@ -371,7 +484,7 @@
             } else {
                 reviewed.forEach(vehicle => {
                     reviewedContainer.appendChild(
-                        createVehicleCard(vehicle, false, profiles)
+                        createCustomerDropdown(vehicle, profiles, false)
                     );
                 });
             }
