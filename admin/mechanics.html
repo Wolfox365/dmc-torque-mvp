@@ -286,7 +286,8 @@
     }
 
 
-async function loadDocuments(providerId, container) {
+
+async function loadDocuments(providerId, container, providerType) {
     const { data: documents, error } = await supabase
         .from("provider_documents")
         .select(`
@@ -305,22 +306,89 @@ async function loadDocuments(providerId, container) {
         .order("created_at", { ascending: false });
 
     if (error) {
-        addText(container, "p", "Could not load documents: " + error.message);
-        return;
+        addText(
+            container,
+            "p",
+            "Could not load documents: " + error.message
+        );
+
+        return {
+            allMandatoryApproved: false,
+            missingDocuments: ["Unable to verify documents"]
+        };
     }
 
     addText(container, "h4", "Supporting Documents");
 
-    if (!documents || documents.length === 0) {
-        addText(container, "p", "No documents have been submitted.");
-        return;
+    const requiredDocuments = {
+        individual: [
+            "identity_document",
+            "qualification_certificate",
+            "trade_test_certificate"
+        ],
+        workshop: [
+            "identity_document",
+            "qualification_certificate",
+            "trade_test_certificate",
+            "business_registration"
+        ]
+    };
+
+    const mandatory = requiredDocuments[providerType];
+
+    if (!mandatory) {
+        addText(
+            container,
+            "p",
+            "Unknown provider type. Approval is blocked."
+        );
+
+        return {
+            allMandatoryApproved: false,
+            missingDocuments: ["Unknown provider type"]
+        };
     }
 
-    for (const providerDocument of documents) {
+    // Identify the latest submitted document of each type.
+    const latestDocuments = new Map();
+
+    for (const providerDocument of documents || []) {
+        if (!latestDocuments.has(providerDocument.document_type)) {
+            latestDocuments.set(
+                providerDocument.document_type,
+                providerDocument
+            );
+        }
+    }
+
+    // Identify mandatory documents that are missing or not approved.
+    const missingDocuments = mandatory.filter(type => {
+        const latestDocument = latestDocuments.get(type);
+
+        return (
+            !latestDocument ||
+            latestDocument.verification_status !== "approved"
+        );
+    });
+
+    if (!documents || documents.length === 0) {
+        addText(
+            container,
+            "p",
+            "No documents have been submitted."
+        );
+    }
+
+    // Display submitted documents.
+    for (const providerDocument of documents || []) {
         const card = document.createElement("div");
         card.className = "document-card";
 
-        addText(card, "h4", formatLabel(providerDocument.document_type));
+        addText(
+            card,
+            "h4",
+            formatLabel(providerDocument.document_type)
+        );
 
         addText(
             card,
@@ -338,9 +406,11 @@ async function loadDocuments(providerId, container) {
             card,
             "p",
             "File size: " +
-            (providerDocument.file_size_bytes
-                ? (providerDocument.file_size_bytes / 1024 / 1024).toFixed(2) + " MB"
-                : "Not provided")
+            (
+                providerDocument.file_size_bytes
+                    ? (providerDocument.file_size_bytes / 1024 / 1024).toFixed(2) + " MB"
+                    : "Not provided"
+            )
         );
 
         if (providerDocument.rejection_reason) {
@@ -351,10 +421,14 @@ async function loadDocuments(providerId, container) {
             );
         }
 
+        // Generate a temporary link to the private document.
         const { data: signedData, error: signedError } =
             await supabase.storage
                 .from("provider-documents")
-                .createSignedUrl(providerDocument.storage_path, 300);
+                .createSignedUrl(
+                    providerDocument.storage_path,
+                    300
+                );
 
         if (signedError) {
             addText(
@@ -374,6 +448,7 @@ async function loadDocuments(providerId, container) {
             card.appendChild(link);
         }
 
+        // Allow administrators to review pending documents.
         if (providerDocument.verification_status === "pending") {
             const buttons = document.createElement("div");
             buttons.className = "action-buttons";
@@ -382,9 +457,19 @@ async function loadDocuments(providerId, container) {
             approveButton.type = "button";
             approveButton.className = "approve-button";
             approveButton.textContent = "Approve Document";
+            approveButton.disabled =
+    !documentVerification.allMandatoryApproved;
+
+if (approveButton.disabled) {
+    approveButton.title =
+        "All mandatory supporting documents must be approved first.";
+}
 
             approveButton.addEventListener("click", async () => {
-                await reviewDocument(providerDocument.id, "approved");
+                await reviewDocument(
+                    providerDocument.id,
+                    "approved"
+                );
             });
 
             const rejectButton = document.createElement("button");
@@ -420,7 +505,35 @@ async function loadDocuments(providerId, container) {
 
         container.appendChild(card);
     }
+
+    // Display mandatory document verification results.
+    addText(
+        container,
+        "h4",
+        "Mandatory Document Verification"
+    );
+
+    if (missingDocuments.length === 0) {
+        addText(
+            container,
+            "p",
+            "All mandatory documents have been approved."
+        );
+    } else {
+        addText(
+            container,
+            "p",
+            "Outstanding requirements: " +
+            missingDocuments.map(formatLabel).join(", ")
+        );
+    }
+
+    return {
+        allMandatoryApproved: missingDocuments.length === 0,
+        missingDocuments: missingDocuments
+    };
 }
+
 
 
     async function reviewDocument(documentId, status, reason = null) {
@@ -565,7 +678,11 @@ async function loadDocuments(providerId, container) {
         const documentsContainer = document.createElement("div");
         content.appendChild(documentsContainer);
 
-        await loadDocuments(provider.id, documentsContainer);
+       const documentVerification = await loadDocuments(
+    provider.id,
+    documentsContainer,
+    provider.provider_type
+);
 
         if (
             provider.application_status === "pending" ||
