@@ -1,0 +1,866 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Mechanic Dashboard | DMC Torque Repair</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+
+    <style>
+        .dashboard-header {
+            margin-bottom: 25px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 18px;
+            margin: 25px 0;
+        }
+
+        .dashboard-card {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .dashboard-card h3 {
+            margin-top: 0;
+        }
+
+        .status-label {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 5px;
+            background: #eee;
+            font-weight: bold;
+            text-transform: capitalize;
+        }
+
+        .status-approved {
+            background: #d8f3df;
+            color: #176b35;
+        }
+
+        .status-pending,
+        .status-under_review {
+            background: #fff0c2;
+            color: #805b00;
+        }
+
+        .status-rejected,
+        .status-suspended {
+            background: #f8d7da;
+            color: #842029;
+        }
+
+        .dashboard-section {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 22px;
+            margin-top: 22px;
+        }
+
+        .information-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+        }
+
+        .information-item {
+            background: #f7f7f7;
+            padding: 13px;
+            border-radius: 6px;
+            overflow-wrap: anywhere;
+        }
+
+        .information-item strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .document-card {
+            border: 1px solid #ddd;
+            border-radius: 7px;
+            padding: 15px;
+            margin-bottom: 12px;
+        }
+
+        .document-card h4 {
+            margin-top: 0;
+        }
+
+        .document-upload-form {
+            display: grid;
+            gap: 14px;
+            max-width: 600px;
+        }
+
+        .document-upload-form label {
+            display: block;
+            font-weight: bold;
+        }
+
+        .document-upload-form select,
+        .document-upload-form input {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 11px;
+            margin-top: 6px;
+        }
+
+        .document-upload-form button {
+            width: 100%;
+        }
+
+        .document-link {
+            display: inline-block;
+            margin-top: 8px;
+        }
+
+        .dashboard-message {
+            margin-top: 15px;
+        }
+
+        .empty-message {
+            color: #666;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 600px) {
+            .dashboard-section {
+                padding: 15px;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="header">
+    <div class="container">
+
+        <a href="../index.html" class="logo">
+            DMC <span>TORQUE REPAIR</span>
+        </a>
+
+        <nav>
+            <button type="button" id="logout-button">
+                Sign Out
+            </button>
+        </nav>
+
+    </div>
+</header>
+
+<main class="section">
+
+    <div class="container">
+
+        <div class="dashboard-header">
+            <h1>Mechanic Dashboard</h1>
+
+            <p>
+                Manage your mechanic profile, application and
+                supporting documents.
+            </p>
+
+            <p id="page-message" class="dashboard-message"
+               role="status" aria-live="polite"></p>
+        </div>
+
+        <!-- APPLICATION OVERVIEW -->
+
+        <div class="dashboard-grid">
+
+            <div class="dashboard-card">
+                <h3>Welcome</h3>
+                <p id="mechanic-name">Loading profile...</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Application Status</h3>
+                <p>
+                    <span id="application-status" class="status-label">
+                        Loading...
+                    </span>
+                </p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Provider Type</h3>
+                <p id="provider-type">Loading...</p>
+            </div>
+
+        </div>
+
+        <!-- PROFILE INFORMATION -->
+
+        <section class="dashboard-section">
+
+            <h2>My Profile</h2>
+
+            <div id="profile-information">
+                Loading profile information...
+            </div>
+
+        </section>
+
+        <!-- APPLICATION INFORMATION -->
+
+        <section class="dashboard-section">
+
+            <h2>Application Information</h2>
+
+            <div id="application-information">
+                Loading application information...
+            </div>
+
+            <p id="rejection-reason"></p>
+
+        </section>
+
+        <!-- DOCUMENTS -->
+
+        <section class="dashboard-section">
+
+            <h2>My Supporting Documents</h2>
+
+            <p>
+                Upload the documents required to verify your
+                mechanic application. You can track the verification
+                status of each submitted document below.
+            </p>
+
+            <div id="document-list">
+                Loading documents...
+            </div>
+
+        </section>
+
+        <!-- DOCUMENT UPLOAD -->
+
+        <section class="dashboard-section">
+
+            <h2>Upload Supporting Documents</h2>
+
+            <p>
+                Accepted formats: PDF, JPG and PNG.
+                Maximum file size: 10 MB.
+            </p>
+
+            <form id="document-upload-form"
+                  class="document-upload-form">
+
+                <div>
+                    <label for="document-type">
+                        Document Type
+                    </label>
+
+                    <select id="document-type" required>
+
+                        <option value="">
+                            Select document type
+                        </option>
+
+                        <option value="identity_document">
+                            Identity Document
+                        </option>
+
+                        <option value="qualification_certificate">
+                            Qualification Certificate
+                        </option>
+
+                        <option value="trade_test_certificate">
+                            Trade Test Certificate
+                        </option>
+
+                        <option value="business_registration">
+                            Business Registration
+                        </option>
+
+                        <option value="other">
+                            Other Supporting Document
+                        </option>
+
+                    </select>
+                </div>
+
+                <div>
+                    <label for="document-file">
+                        Select Document
+                    </label>
+
+                    <input
+                        type="file"
+                        id="document-file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        required
+                    >
+                </div>
+
+                <button type="submit"
+                        class="primary-button"
+                        id="upload-button">
+
+                    Upload Document
+
+                </button>
+
+            </form>
+
+            <p id="upload-message"
+               role="status"
+               aria-live="polite"></p>
+
+        </section>
+
+    </div>
+
+</main>
+
+<script type="module">
+
+    import { supabase } from "../js/supabase.js";
+
+    const mechanicName =
+        document.getElementById("mechanic-name");
+
+    const applicationStatus =
+        document.getElementById("application-status");
+
+    const providerType =
+        document.getElementById("provider-type");
+
+    const profileInformation =
+        document.getElementById("profile-information");
+
+    const applicationInformation =
+        document.getElementById("application-information");
+
+    const rejectionReason =
+        document.getElementById("rejection-reason");
+
+    const documentList =
+        document.getElementById("document-list");
+
+    const pageMessage =
+        document.getElementById("page-message");
+
+    const uploadMessage =
+        document.getElementById("upload-message");
+
+    const uploadForm =
+        document.getElementById("document-upload-form");
+
+    const uploadButton =
+        document.getElementById("upload-button");
+
+    const logoutButton =
+        document.getElementById("logout-button");
+
+    let currentUser = null;
+    let currentProvider = null;
+
+    function showMessage(element, text, isError = false) {
+        element.textContent = text;
+        element.style.color = isError ? "#b00020" : "#237547";
+    }
+
+    function addText(parent, tag, value) {
+        const element = document.createElement(tag);
+
+        element.textContent =
+            value === null || value === undefined || value === ""
+                ? "Not provided"
+                : String(value);
+
+        parent.appendChild(element);
+
+        return element;
+    }
+
+    function formatLabel(value) {
+        return String(value)
+            .replace(/_/g, " ")
+            .replace(/\b\w/g, letter => letter.toUpperCase());
+    }
+
+    function createInformationGrid(parent, entries) {
+
+        const grid = document.createElement("div");
+        grid.className = "information-grid";
+
+        for (const [label, value] of entries) {
+
+            const item = document.createElement("div");
+            item.className = "information-item";
+
+            addText(item, "strong", label);
+            addText(item, "span", value);
+
+            grid.appendChild(item);
+        }
+
+        parent.appendChild(grid);
+    }
+
+    function displayStatus(status) {
+
+        applicationStatus.textContent =
+            formatLabel(status || "unknown");
+
+        applicationStatus.className =
+            "status-label status-" + (status || "unknown");
+    }
+
+    // VERIFY MECHANIC ACCOUNT
+
+    async function checkMechanicAccess() {
+
+        const { data, error } =
+            await supabase.auth.getUser();
+
+        if (error || !data.user) {
+            window.location.replace("login.html");
+            return false;
+        }
+
+        currentUser = data.user;
+
+        if (!currentUser.email_confirmed_at) {
+
+            await supabase.auth.signOut();
+
+            window.location.replace("login.html");
+
+            return false;
+        }
+
+        const { data: role, error: roleError } =
+            await supabase
+                .from("user_roles")
+                .select("role")
+                .eq("user_id", currentUser.id)
+                .eq("role", "mechanic")
+                .maybeSingle();
+
+        if (roleError || !role) {
+
+            document.body.replaceChildren();
+
+            addText(
+                document.body,
+                "h2",
+                "Mechanic account access required."
+            );
+
+            return false;
+        }
+
+        return true;
+    }
+
+    // LOAD MECHANIC PROFILE AND APPLICATION
+
+    async function loadMechanicDashboard() {
+
+        showMessage(pageMessage, "Loading your dashboard...");
+
+        const { data: profile, error: profileError } =
+            await supabase
+                .from("profiles")
+                .select("id, full_name, phone, created_at")
+                .eq("id", currentUser.id)
+                .single();
+
+        if (profileError) {
+            throw profileError;
+        }
+
+        const { data: provider, error: providerError } =
+            await supabase
+                .from("providers")
+                .select("*")
+                .eq("id", currentUser.id)
+                .single();
+
+        if (providerError) {
+            throw providerError;
+        }
+
+        currentProvider = provider;
+
+        mechanicName.textContent =
+            "Welcome, " + (profile.full_name || "Mechanic");
+
+        providerType.textContent =
+            formatLabel(provider.provider_type);
+
+        displayStatus(provider.application_status);
+
+        // PROFILE INFORMATION
+
+        profileInformation.replaceChildren();
+
+        createInformationGrid(profileInformation, [
+            ["Full Name", profile.full_name],
+            ["Phone Number", profile.phone],
+            ["Email Address", currentUser.email],
+            ["Account Created", profile.created_at
+                ? new Date(profile.created_at).toLocaleDateString()
+                : "Not available"]
+        ]);
+
+        // PROVIDER INFORMATION
+
+        applicationInformation.replaceChildren();
+
+        const excludedFields = new Set([
+            "id",
+            "created_at",
+            "updated_at",
+            "reviewed_by",
+            "reviewed_at",
+            "rejection_reason"
+        ]);
+
+        const entries = Object.entries(provider)
+            .filter(([key]) => !excludedFields.has(key))
+            .map(([key, value]) => [
+                formatLabel(key),
+                value !== null && typeof value === "object"
+                    ? JSON.stringify(value)
+                    : value
+            ]);
+
+        createInformationGrid(applicationInformation, entries);
+
+        rejectionReason.textContent =
+            provider.rejection_reason
+                ? "Application rejection reason: " +
+                  provider.rejection_reason
+                : "";
+
+        await loadDocuments();
+
+        // Only allow uploads while an application is awaiting review
+        // or has been rejected and requires correction.
+        const canUpload = [
+            "pending",
+            "under_review",
+            "rejected"
+        ].includes(provider.application_status);
+
+        uploadForm.hidden = !canUpload;
+
+        if (!canUpload) {
+            showMessage(
+                uploadMessage,
+                "Document uploads are currently unavailable for this application status."
+            );
+        }
+
+        showMessage(pageMessage, "Dashboard loaded successfully.");
+    }
+
+    // LOAD DOCUMENTS
+
+    async function loadDocuments() {
+
+        documentList.textContent = "Loading documents...";
+
+        const { data: documents, error } =
+            await supabase
+                .from("provider_documents")
+                .select(`
+                    id,
+                    document_type,
+                    original_filename,
+                    storage_path,
+                    verification_status,
+                    rejection_reason,
+                    created_at
+                `)
+                .eq("provider_id", currentUser.id)
+                .order("created_at", { ascending: false });
+
+        if (error) {
+            documentList.textContent =
+                "Could not load documents: " + error.message;
+
+            return;
+        }
+
+        documentList.replaceChildren();
+
+        if (!documents || documents.length === 0) {
+
+            addText(
+                documentList,
+                "p",
+                "You have not uploaded any supporting documents yet."
+            );
+
+            return;
+        }
+
+        for (const providerDocument of documents) {
+
+            const card = document.createElement("div");
+            card.className = "document-card";
+
+            addText(
+                card,
+                "h4",
+                formatLabel(providerDocument.document_type)
+            );
+
+            addText(
+                card,
+                "p",
+                "File: " + providerDocument.original_filename
+            );
+
+            const status = addText(
+                card,
+                "p",
+                "Verification Status: " +
+                formatLabel(providerDocument.verification_status)
+            );
+
+            status.className =
+                "status-label status-" +
+                providerDocument.verification_status;
+
+            if (providerDocument.rejection_reason) {
+
+                addText(
+                    card,
+                    "p",
+                    "Rejection Reason: " +
+                    providerDocument.rejection_reason
+                );
+            }
+
+            addText(
+                card,
+                "p",
+                "Submitted: " +
+                new Date(providerDocument.created_at).toLocaleString()
+            );
+
+            const { data: signedData, error: signedError } =
+                await supabase.storage
+                    .from("provider-documents")
+                    .createSignedUrl(
+                        providerDocument.storage_path,
+                        300
+                    );
+
+            if (!signedError) {
+
+                const link = document.createElement("a");
+
+                link.href = signedData.signedUrl;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.className = "document-link";
+                link.textContent = "View My Document";
+
+                card.appendChild(link);
+
+            } else {
+
+                addText(
+                    card,
+                    "p",
+                    "Document preview unavailable."
+                );
+            }
+
+            documentList.appendChild(card);
+        }
+    }
+
+    // UPLOAD SUPPORTING DOCUMENT
+
+    uploadForm.addEventListener("submit", async event => {
+
+        event.preventDefault();
+
+        const documentType =
+            document.getElementById("document-type").value;
+
+        const file =
+            document.getElementById("document-file").files[0];
+
+        if (!documentType || !file) {
+            showMessage(
+                uploadMessage,
+                "Please select a document type and file.",
+                true
+            );
+
+            return;
+        }
+
+        const allowedTypes = [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+            showMessage(
+                uploadMessage,
+                "Only PDF, JPG and PNG files are accepted.",
+                true
+            );
+
+            return;
+        }
+
+        if (file.size === 0 || file.size > 10 * 1024 * 1024) {
+            showMessage(
+                uploadMessage,
+                "The file must be larger than 0 bytes and no bigger than 10 MB.",
+                true
+            );
+
+            return;
+        }
+
+        uploadButton.disabled = true;
+
+        showMessage(uploadMessage, "Uploading document...");
+
+        let storagePath = null;
+
+        try {
+
+            const safeFilename = file.name
+                .replace(/[^a-zA-Z0-9._-]/g, "_");
+
+            storagePath =
+                currentUser.id + "/" +
+                crypto.randomUUID() + "-" +
+                safeFilename;
+
+            // Upload file to private Supabase Storage.
+            const { error: storageError } =
+                await supabase.storage
+                    .from("provider-documents")
+                    .upload(storagePath, file, {
+                        upsert: false,
+                        contentType: file.type
+                    });
+
+            if (storageError) {
+                throw storageError;
+            }
+
+            // Register the document using the secured database function.
+            const { error: submitError } =
+                await supabase.rpc(
+                    "submit_provider_document",
+                    {
+                        p_document_type: documentType,
+                        p_original_filename: file.name,
+                        p_storage_path: storagePath,
+                        p_content_type: file.type,
+                        p_file_size_bytes: file.size
+                    }
+                );
+
+            if (submitError) {
+                throw submitError;
+            }
+
+            showMessage(
+                uploadMessage,
+                "Document uploaded successfully and submitted for verification."
+            );
+
+            uploadForm.reset();
+
+            await loadDocuments();
+
+        } catch (error) {
+
+            // Remove an uploaded file if its database registration failed.
+            if (storagePath) {
+
+                await supabase.storage
+                    .from("provider-documents")
+                    .remove([storagePath]);
+            }
+
+            showMessage(
+                uploadMessage,
+                error.message || "Document upload failed.",
+                true
+            );
+
+        } finally {
+
+            uploadButton.disabled = false;
+        }
+
+    });
+
+    // SIGN OUT
+
+    logoutButton.addEventListener("click", async () => {
+
+        logoutButton.disabled = true;
+
+        const { error } = await supabase.auth.signOut();
+
+        if (error) {
+            showMessage(pageMessage, error.message, true);
+            logoutButton.disabled = false;
+            return;
+        }
+
+        window.location.replace("login.html");
+    });
+
+    // INITIALISE DASHBOARD
+
+    const authorised = await checkMechanicAccess();
+
+    if (authorised) {
+
+        try {
+
+            await loadMechanicDashboard();
+
+        } catch (error) {
+
+            showMessage(
+                pageMessage,
+                "Could not load dashboard: " + error.message,
+                true
+            );
+        }
+    }
+
+</script>
+
+</body>
+</html>
