@@ -1,37 +1,27 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Mechanic Dashboard | DMC Torque Repair</title>
-
     <link rel="stylesheet" href="../css/style.css">
 
     <style>
-        .dashboard-header {
-            margin-bottom: 25px;
-        }
-
+        .dashboard-header { margin-bottom: 25px; }
         .dashboard-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
             gap: 18px;
             margin: 25px 0;
         }
-
-        .dashboard-card {
+        .dashboard-card, .dashboard-section {
             background: #fff;
             border: 1px solid #ddd;
             border-radius: 10px;
             padding: 20px;
         }
-
-        .dashboard-card h3 {
-            margin-top: 0;
-        }
-
+        .dashboard-card h3 { margin-top: 0; }
+        .dashboard-section { margin-top: 22px; }
         .status-label {
             display: inline-block;
             padding: 7px 12px;
@@ -40,401 +30,196 @@
             font-weight: bold;
             text-transform: capitalize;
         }
-
-        .status-approved {
+        .status-approved, .status-completed, .status-estimate_approved {
             background: #d8f3df;
             color: #176b35;
         }
-
-        .status-pending,
-        .status-under_review {
+        .status-pending, .status-under_review, .status-assigned,
+        .status-accepted, .status-diagnosed, .status-in_progress,
+        .status-awaiting_customer_confirmation {
             background: #fff0c2;
             color: #805b00;
         }
-
-        .status-rejected,
-        .status-suspended {
+        .status-rejected, .status-suspended, .status-declined,
+        .status-estimate_rejected {
             background: #f8d7da;
             color: #842029;
         }
-
-        .dashboard-section {
-            background: #fff;
-            border: 1px solid #ddd;
-            border-radius: 10px;
-            padding: 22px;
-            margin-top: 22px;
-        }
-
         .information-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
             gap: 12px;
         }
-
         .information-item {
             background: #f7f7f7;
             padding: 13px;
             border-radius: 6px;
             overflow-wrap: anywhere;
         }
-
-        .information-item strong {
-            display: block;
-            margin-bottom: 5px;
-        }
-
-        .document-card {
-            border: 1px solid #ddd;
-            border-radius: 7px;
-            padding: 15px;
-            margin-bottom: 12px;
-        }
-
-                .repair-card {
+        .information-item strong { display: block; margin-bottom: 5px; }
+        .document-card, .repair-card {
             border: 1px solid #ddd;
             border-radius: 8px;
-            padding: 18px;
-            margin-bottom: 16px;
+            padding: 16px;
+            margin-bottom: 14px;
             background: #fff;
         }
-
-        .repair-card h3 {
-            margin-top: 0;
-        }
-
-        .repair-card-details {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 12px;
-            margin-top: 15px;
-        }
-
-        .repair-card-details div {
-            background: #f7f7f7;
-            padding: 12px;
-            border-radius: 6px;
-            overflow-wrap: anywhere;
-        }
-
-        .repair-card-details strong {
-            display: block;
-            margin-bottom: 5px;
-        }
-
-        .repair-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-top: 15px;
-        }
-
-        .repair-actions button {
-            flex: 1;
-            min-width: 140px;
-        }
-
-        .document-card h4 {
-            margin-top: 0;
-        }
-
+        .document-card h4, .repair-card h3 { margin-top: 0; }
         .document-upload-form {
             display: grid;
             gap: 14px;
             max-width: 600px;
         }
-
-        .document-upload-form label {
-            display: block;
-            font-weight: bold;
-        }
-
-        .document-upload-form select,
-        .document-upload-form input {
+        .document-upload-form label { display: block; font-weight: bold; }
+        .document-upload-form select, .document-upload-form input {
             display: block;
             width: 100%;
             box-sizing: border-box;
             padding: 11px;
             margin-top: 6px;
         }
-
-        .document-upload-form button {
-            width: 100%;
+        .document-upload-form button { width: 100%; }
+        .document-link { display: inline-block; margin-top: 8px; }
+        .dashboard-message { margin-top: 15px; }
+        .empty-message { color: #666; }
+        .repair-card-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 10px;
+            margin-top: 14px;
         }
-
-        .document-link {
-            display: inline-block;
-            margin-top: 8px;
+        .repair-detail {
+            background: #f7f7f7;
+            border-radius: 6px;
+            padding: 11px;
+            overflow-wrap: anywhere;
         }
-
-        .dashboard-message {
-            margin-top: 15px;
+        .repair-detail strong { display: block; margin-bottom: 4px; }
+        .repair-description {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
         }
-
-        .empty-message {
-            color: #666;
-        }
-
-        button:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
         @media (max-width: 600px) {
-            .dashboard-section {
-                padding: 15px;
-            }
-
-            .dashboard-grid {
-                grid-template-columns: 1fr;
-            }
+            .dashboard-section, .dashboard-card { padding: 15px; }
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .repair-card-details, .information-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 
 <body>
-
 <header class="header">
     <div class="container">
-
         <a href="../index.html" class="logo">
             DMC <span>TORQUE REPAIR</span>
         </a>
-
         <nav>
-            <button type="button" id="logout-button">
-                Sign Out
-            </button>
+            <button type="button" id="logout-button">Sign Out</button>
         </nav>
-
     </div>
 </header>
 
 <main class="section">
-
     <div class="container">
-
         <div class="dashboard-header">
             <h1>Mechanic Dashboard</h1>
-
-            <p>
-                Manage your mechanic profile, application and
-                supporting documents.
-            </p>
-
-            <p id="page-message" class="dashboard-message"
-               role="status" aria-live="polite"></p>
+            <p>Manage your mechanic profile, application, supporting documents and assigned repair jobs.</p>
+            <p id="page-message" class="dashboard-message" role="status" aria-live="polite"></p>
         </div>
 
-        <!-- APPLICATION OVERVIEW -->
-
         <div class="dashboard-grid">
-
             <div class="dashboard-card">
                 <h3>Welcome</h3>
                 <p id="mechanic-name">Loading profile...</p>
             </div>
-
             <div class="dashboard-card">
                 <h3>Application Status</h3>
-                <p>
-                    <span id="application-status" class="status-label">
-                        Loading...
-                    </span>
-                </p>
+                <p><span id="application-status" class="status-label">Loading...</span></p>
             </div>
-
             <div class="dashboard-card">
                 <h3>Provider Type</h3>
                 <p id="provider-type">Loading...</p>
             </div>
-
         </div>
 
-                <!-- MECHANIC REPAIR MANAGEMENT -->
-
-        <section class="dashboard-section" id="repair-management-section">
-
+        <!-- REPAIR JOBS -->
+        <section class="dashboard-section">
             <h2>My Repair Jobs</h2>
-
-            <p>
-                View and manage repair jobs assigned to you by DMC Torque Repair.
-            </p>
-
-            <div id="assigned-repairs-list">
-
-                <p class="empty-message">
-                    Loading your assigned repairs...
-                </p>
-
+            <p>Repair requests assigned to your mechanic account will appear here.</p>
+            <div id="assigned-repairs-list" aria-live="polite">
+                Loading assigned repair jobs...
             </div>
-
         </section>
 
-        <!-- PROFILE INFORMATION -->
-
         <section class="dashboard-section">
-
             <h2>My Profile</h2>
-
-            <div id="profile-information">
-                Loading profile information...
-            </div>
-
+            <div id="profile-information">Loading profile information...</div>
         </section>
 
-        <!-- APPLICATION INFORMATION -->
-
         <section class="dashboard-section">
-
             <h2>Application Information</h2>
-
-            <div id="application-information">
-                Loading application information...
-            </div>
-
+            <div id="application-information">Loading application information...</div>
             <p id="rejection-reason"></p>
-
         </section>
 
-        <!-- DOCUMENTS -->
-
         <section class="dashboard-section">
-
             <h2>My Supporting Documents</h2>
-
             <p>
-                Upload the documents required to verify your
-                mechanic application. You can track the verification
-                status of each submitted document below.
+                Upload the documents required to verify your mechanic application.
+                You can track the verification status of each submitted document below.
             </p>
-
-            <div id="document-list">
-                Loading documents...
-            </div>
-
+            <div id="document-list">Loading documents...</div>
         </section>
 
-        <!-- DOCUMENT UPLOAD -->
-
         <section class="dashboard-section">
-
             <h2>Upload Supporting Documents</h2>
+            <p>Accepted formats: PDF, JPG and PNG. Maximum file size: 10 MB.</p>
 
-            <p>
-                Accepted formats: PDF, JPG and PNG.
-                Maximum file size: 10 MB.
-            </p>
-
-            <form id="document-upload-form"
-                  class="document-upload-form">
-
+            <form id="document-upload-form" class="document-upload-form">
                 <div>
-                    <label for="document-type">
-                        Document Type
-                    </label>
-
+                    <label for="document-type">Document Type</label>
                     <select id="document-type" required>
-
-                        <option value="">
-                            Select document type
-                        </option>
-
-                        <option value="identity_document">
-                            Identity Document
-                        </option>
-
-                        <option value="qualification_certificate">
-                            Qualification Certificate
-                        </option>
-
-                        <option value="trade_test_certificate">
-                            Trade Test Certificate
-                        </option>
-
-                        <option value="business_registration">
-                            Business Registration
-                        </option>
-
-                        <option value="other">
-                            Other Supporting Document
-                        </option>
-
+                        <option value="">Select document type</option>
+                        <option value="identity_document">Identity Document</option>
+                        <option value="qualification_certificate">Qualification Certificate</option>
+                        <option value="trade_test_certificate">Trade Test Certificate</option>
+                        <option value="business_registration">Business Registration</option>
+                        <option value="other">Other Supporting Document</option>
                     </select>
                 </div>
 
                 <div>
-                    <label for="document-file">
-                        Select Document
-                    </label>
-
-                    <input
-                        type="file"
-                        id="document-file"
-                        accept=".pdf,.jpg,.jpeg,.png"
-                        required
-                    >
+                    <label for="document-file">Select Document</label>
+                    <input type="file" id="document-file"
+                           accept=".pdf,.jpg,.jpeg,.png" required>
                 </div>
 
-                <button type="submit"
-                        class="primary-button"
-                        id="upload-button">
-
+                <button type="submit" class="primary-button" id="upload-button">
                     Upload Document
-
                 </button>
-
             </form>
-
-            <p id="upload-message"
-               role="status"
-               aria-live="polite"></p>
-
+            <p id="upload-message" role="status" aria-live="polite"></p>
         </section>
-
     </div>
-
 </main>
 
 <script type="module">
-
     import { supabase } from "../js/supabase.js";
 
-    const mechanicName =
-        document.getElementById("mechanic-name");
-
-    const applicationStatus =
-        document.getElementById("application-status");
-
-    const providerType =
-        document.getElementById("provider-type");
-
-    const profileInformation =
-        document.getElementById("profile-information");
-
-    const applicationInformation =
-        document.getElementById("application-information");
-
-    const rejectionReason =
-        document.getElementById("rejection-reason");
-
-    const documentList =
-        document.getElementById("document-list");
-
-    const pageMessage =
-        document.getElementById("page-message");
-
-    const uploadMessage =
-        document.getElementById("upload-message");
-
-    const uploadForm =
-        document.getElementById("document-upload-form");
-
-    const uploadButton =
-        document.getElementById("upload-button");
-
-    const logoutButton =
-        document.getElementById("logout-button");
+    const mechanicName = document.getElementById("mechanic-name");
+    const applicationStatus = document.getElementById("application-status");
+    const providerType = document.getElementById("provider-type");
+    const profileInformation = document.getElementById("profile-information");
+    const applicationInformation = document.getElementById("application-information");
+    const rejectionReason = document.getElementById("rejection-reason");
+    const documentList = document.getElementById("document-list");
+    const assignedRepairsList = document.getElementById("assigned-repairs-list");
+    const pageMessage = document.getElementById("page-message");
+    const uploadMessage = document.getElementById("upload-message");
+    const uploadForm = document.getElementById("document-upload-form");
+    const uploadButton = document.getElementById("upload-button");
+    const logoutButton = document.getElementById("logout-button");
 
     let currentUser = null;
     let currentProvider = null;
@@ -446,36 +231,29 @@
 
     function addText(parent, tag, value) {
         const element = document.createElement(tag);
-
         element.textContent =
             value === null || value === undefined || value === ""
                 ? "Not provided"
                 : String(value);
-
         parent.appendChild(element);
-
         return element;
     }
 
     function formatLabel(value) {
-        return String(value)
+        return String(value || "unknown")
             .replace(/_/g, " ")
             .replace(/\b\w/g, letter => letter.toUpperCase());
     }
 
     function createInformationGrid(parent, entries) {
-
         const grid = document.createElement("div");
         grid.className = "information-grid";
 
         for (const [label, value] of entries) {
-
             const item = document.createElement("div");
             item.className = "information-item";
-
             addText(item, "strong", label);
             addText(item, "span", value);
-
             grid.appendChild(item);
         }
 
@@ -483,20 +261,33 @@
     }
 
     function displayStatus(status) {
-
-        applicationStatus.textContent =
-            formatLabel(status || "unknown");
-
-        applicationStatus.className =
-            "status-label status-" + (status || "unknown");
+        const safeStatus = status || "unknown";
+        applicationStatus.textContent = formatLabel(safeStatus);
+        applicationStatus.className = "status-label status-" + safeStatus;
     }
 
-    // VERIFY MECHANIC ACCOUNT
+    function formatDate(value, includeTime = false) {
+        if (!value) return "Not provided";
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return "Not provided";
+        return includeTime ? date.toLocaleString() : date.toLocaleDateString();
+    }
 
+    function formatCurrency(value) {
+        if (value === null || value === undefined || value === "") {
+            return "Not provided";
+        }
+        const amount = Number(value);
+        if (!Number.isFinite(amount)) return String(value);
+        return new Intl.NumberFormat("en-ZA", {
+            style: "currency",
+            currency: "ZAR"
+        }).format(amount);
+    }
+
+    // Verify the signed-in mechanic account and role.
     async function checkMechanicAccess() {
-
-        const { data, error } =
-            await supabase.auth.getUser();
+        const { data, error } = await supabase.auth.getUser();
 
         if (error || !data.user) {
             window.location.replace("login.html");
@@ -506,100 +297,257 @@
         currentUser = data.user;
 
         if (!currentUser.email_confirmed_at) {
-
             await supabase.auth.signOut();
-
             window.location.replace("login.html");
-
             return false;
         }
 
-        const { data: role, error: roleError } =
-            await supabase
-                .from("user_roles")
-                .select("role")
-                .eq("user_id", currentUser.id)
-                .eq("role", "mechanic")
-                .maybeSingle();
+        const { data: role, error: roleError } = await supabase
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", currentUser.id)
+            .eq("role", "mechanic")
+            .maybeSingle();
 
         if (roleError || !role) {
-
             document.body.replaceChildren();
-
-            addText(
-                document.body,
-                "h2",
-                "Mechanic account access required."
-            );
-
+            addText(document.body, "h2", "Mechanic account access required.");
             return false;
         }
 
         return true;
     }
 
-    // LOAD MECHANIC PROFILE AND APPLICATION
+    // Load repair requests assigned to this mechanic.
+    async function loadAssignedRepairs() {
+        assignedRepairsList.textContent = "Loading assigned repair jobs...";
 
+        const { data: repairs, error } = await supabase
+            .from("repair_requests")
+            .select(`
+                id,
+                vehicle_id,
+                status,
+                issue_description,
+                diagnosis,
+                estimated_labour_cost,
+                estimated_parts_cost,
+                approved_labour_cost,
+                approved_parts_cost,
+                actual_labour_cost,
+                actual_parts_cost,
+                assigned_at,
+                accepted_at,
+                diagnosed_at,
+                approved_at,
+                started_at,
+                provider_confirmed_at,
+                created_at
+            `)
+            .eq("assigned_provider_id", currentUser.id)
+            .order("assigned_at", { ascending: false, nullsFirst: false });
+
+        if (error) {
+            assignedRepairsList.replaceChildren();
+            addText(
+                assignedRepairsList,
+                "p",
+                "Could not load assigned repair jobs: " + error.message
+            );
+            return;
+        }
+
+        assignedRepairsList.replaceChildren();
+
+        if (!repairs || repairs.length === 0) {
+            const empty = addText(
+                assignedRepairsList,
+                "p",
+                "You currently have no repair jobs assigned to you."
+            );
+            empty.className = "empty-message";
+            return;
+        }
+
+        // Load vehicle details for the vehicles linked to these repair requests.
+        const vehicleIds = [...new Set(
+            repairs.map(repair => repair.vehicle_id).filter(Boolean)
+        )];
+
+        let vehicleMap = new Map();
+        let vehicleLoadError = null;
+
+        if (vehicleIds.length > 0) {
+            const { data: vehicles, error: vehiclesError } = await supabase
+                .from("vehicles")
+                .select("id, registration_number, make, model, year, colour")
+                .in("id", vehicleIds);
+
+            if (vehiclesError) {
+                vehicleLoadError = vehiclesError;
+            } else {
+                vehicleMap = new Map(
+                    (vehicles || []).map(vehicle => [vehicle.id, vehicle])
+                );
+            }
+        }
+
+        if (vehicleLoadError) {
+            const warning = addText(
+                assignedRepairsList,
+                "p",
+                "Repair jobs loaded, but vehicle details could not be retrieved: " +
+                vehicleLoadError.message
+            );
+            warning.style.color = "#b00020";
+        }
+
+        for (const repair of repairs) {
+            const card = document.createElement("article");
+            card.className = "repair-card";
+
+            const heading = document.createElement("h3");
+            const shortId = String(repair.id).slice(0, 8).toUpperCase();
+            heading.textContent = "Repair Job #" + shortId;
+            card.appendChild(heading);
+
+            const status = addText(
+                card,
+                "p",
+                "Status: " + formatLabel(repair.status)
+            );
+            status.className = "status-label status-" + (repair.status || "unknown");
+
+            const issueHeading = addText(card, "h4", "Reported Issue");
+            issueHeading.style.marginBottom = "6px";
+
+            const issue = addText(
+                card,
+                "p",
+                repair.issue_description || "No issue description was provided."
+            );
+            issue.className = "repair-description";
+
+            const vehicle = vehicleMap.get(repair.vehicle_id);
+            const details = document.createElement("div");
+            details.className = "repair-card-details";
+
+            const vehicleDescription = vehicle
+                ? [
+                    vehicle.year || null,
+                    vehicle.make || null,
+                    vehicle.model || null
+                  ].filter(Boolean).join(" ")
+                : "Vehicle details unavailable";
+
+            const vehicleEntries = [
+                ["Vehicle", vehicleDescription || "Not provided"],
+                ["Registration Number", vehicle?.registration_number],
+                ["Colour", vehicle?.colour],
+                ["Assigned Date", formatDate(repair.assigned_at || repair.created_at, true)]
+            ];
+
+            for (const [label, value] of vehicleEntries) {
+                const item = document.createElement("div");
+                item.className = "repair-detail";
+                addText(item, "strong", label);
+                addText(item, "span", value);
+                details.appendChild(item);
+            }
+
+            const costEntries = [
+                ["Estimated Labour", repair.estimated_labour_cost],
+                ["Estimated Parts", repair.estimated_parts_cost],
+                ["Approved Labour", repair.approved_labour_cost],
+                ["Approved Parts", repair.approved_parts_cost],
+                ["Actual Labour", repair.actual_labour_cost],
+                ["Actual Parts", repair.actual_parts_cost]
+            ];
+
+            for (const [label, value] of costEntries) {
+                const item = document.createElement("div");
+                item.className = "repair-detail";
+                addText(item, "strong", label);
+                addText(item, "span", formatCurrency(value));
+                details.appendChild(item);
+            }
+
+            card.appendChild(details);
+
+            if (repair.diagnosis) {
+                addText(card, "h4", "Diagnosis");
+                const diagnosis = addText(card, "p", repair.diagnosis);
+                diagnosis.className = "repair-description";
+            }
+
+            const timestamps = [
+                ["Accepted", repair.accepted_at],
+                ["Diagnosed", repair.diagnosed_at],
+                ["Estimate Approved", repair.approved_at],
+                ["Repair Started", repair.started_at],
+                ["Provider Marked Complete", repair.provider_confirmed_at]
+            ].filter(([, value]) => value);
+
+            if (timestamps.length > 0) {
+                const timeline = document.createElement("div");
+                timeline.className = "repair-card-details";
+
+                for (const [label, value] of timestamps) {
+                    const item = document.createElement("div");
+                    item.className = "repair-detail";
+                    addText(item, "strong", label);
+                    addText(item, "span", formatDate(value, true));
+                    timeline.appendChild(item);
+                }
+
+                card.appendChild(timeline);
+            }
+
+            assignedRepairsList.appendChild(card);
+        }
+    }
+
+    // Load mechanic profile and application information.
     async function loadMechanicDashboard() {
-
         showMessage(pageMessage, "Loading your dashboard...");
 
-        const { data: profile, error: profileError } =
-            await supabase
-                .from("profiles")
-                .select("id, full_name, phone, created_at")
-                .eq("id", currentUser.id)
-                .single();
+        const { data: profile, error: profileError } = await supabase
+            .from("profiles")
+            .select("id, full_name, phone, created_at")
+            .eq("id", currentUser.id)
+            .single();
 
-        if (profileError) {
-            throw profileError;
-        }
+        if (profileError) throw profileError;
 
-        const { data: provider, error: providerError } =
-            await supabase
-                .from("providers")
-                .select("*")
-                .eq("id", currentUser.id)
-                .single();
+        const { data: provider, error: providerError } = await supabase
+            .from("providers")
+            .select("*")
+            .eq("id", currentUser.id)
+            .single();
 
-        if (providerError) {
-            throw providerError;
-        }
+        if (providerError) throw providerError;
 
         currentProvider = provider;
 
         mechanicName.textContent =
             "Welcome, " + (profile.full_name || "Mechanic");
 
-        providerType.textContent =
-            formatLabel(provider.provider_type);
-
+        providerType.textContent = formatLabel(provider.provider_type);
         displayStatus(provider.application_status);
 
-        // PROFILE INFORMATION
-
         profileInformation.replaceChildren();
-
         createInformationGrid(profileInformation, [
             ["Full Name", profile.full_name],
             ["Phone Number", profile.phone],
             ["Email Address", currentUser.email],
-            ["Account Created", profile.created_at
-                ? new Date(profile.created_at).toLocaleDateString()
-                : "Not available"]
+            ["Account Created", formatDate(profile.created_at)]
         ]);
-
-        // PROVIDER INFORMATION
 
         applicationInformation.replaceChildren();
 
         const excludedFields = new Set([
-            "id",
-            "created_at",
-            "updated_at",
-            "reviewed_by",
-            "reviewed_at",
-            "rejection_reason"
+            "id", "created_at", "updated_at", "reviewed_by",
+            "reviewed_at", "rejection_reason"
         ]);
 
         const entries = Object.entries(provider)
@@ -613,16 +561,14 @@
 
         createInformationGrid(applicationInformation, entries);
 
-        rejectionReason.textContent =
-            provider.rejection_reason
-                ? "Application rejection reason: " +
-                  provider.rejection_reason
-                : "";
+        rejectionReason.textContent = provider.rejection_reason
+            ? "Application rejection reason: " + provider.rejection_reason
+            : "";
 
+        // Load documents and repair jobs as part of dashboard initialisation.
         await loadDocuments();
+        await loadAssignedRepairs();
 
-        // Only allow uploads while an application is awaiting review
-        // or has been rejected and requires correction.
         const canUpload = [
             "pending",
             "under_review",
@@ -636,68 +582,54 @@
                 uploadMessage,
                 "Document uploads are currently unavailable for this application status."
             );
+        } else {
+            showMessage(uploadMessage, "");
         }
 
         showMessage(pageMessage, "Dashboard loaded successfully.");
     }
 
-    // LOAD DOCUMENTS
-
+    // Load uploaded supporting documents.
     async function loadDocuments() {
-
         documentList.textContent = "Loading documents...";
 
-        const { data: documents, error } =
-            await supabase
-                .from("provider_documents")
-                .select(`
-                    id,
-                    document_type,
-                    original_filename,
-                    storage_path,
-                    verification_status,
-                    rejection_reason,
-                    created_at
-                `)
-                .eq("provider_id", currentUser.id)
-                .order("created_at", { ascending: false });
+        const { data: documents, error } = await supabase
+            .from("provider_documents")
+            .select(`
+                id,
+                document_type,
+                original_filename,
+                storage_path,
+                verification_status,
+                rejection_reason,
+                created_at
+            `)
+            .eq("provider_id", currentUser.id)
+            .order("created_at", { ascending: false });
 
         if (error) {
             documentList.textContent =
                 "Could not load documents: " + error.message;
-
             return;
         }
 
         documentList.replaceChildren();
 
         if (!documents || documents.length === 0) {
-
             addText(
                 documentList,
                 "p",
                 "You have not uploaded any supporting documents yet."
             );
-
             return;
         }
 
         for (const providerDocument of documents) {
-
             const card = document.createElement("div");
             card.className = "document-card";
 
-            addText(
-                card,
-                "h4",
-                formatLabel(providerDocument.document_type)
-            );
-
-            addText(
-                card,
-                "p",
-                "File: " + providerDocument.original_filename
-            );
+            addText(card, "h4", formatLabel(providerDocument.document_type));
+            addText(card, "p", "File: " + providerDocument.original_filename);
 
             const status = addText(
                 card,
@@ -705,80 +637,58 @@
                 "Verification Status: " +
                 formatLabel(providerDocument.verification_status)
             );
-
             status.className =
-                "status-label status-" +
-                providerDocument.verification_status;
+                "status-label status-" + providerDocument.verification_status;
 
             if (providerDocument.rejection_reason) {
-
                 addText(
                     card,
                     "p",
-                    "Rejection Reason: " +
-                    providerDocument.rejection_reason
+                    "Rejection Reason: " + providerDocument.rejection_reason
                 );
             }
 
             addText(
                 card,
                 "p",
-                "Submitted: " +
-                new Date(providerDocument.created_at).toLocaleString()
+                "Submitted: " + formatDate(providerDocument.created_at, true)
             );
 
             const { data: signedData, error: signedError } =
                 await supabase.storage
                     .from("provider-documents")
-                    .createSignedUrl(
-                        providerDocument.storage_path,
-                        300
-                    );
+                    .createSignedUrl(providerDocument.storage_path, 300);
 
-            if (!signedError) {
-
+            if (!signedError && signedData?.signedUrl) {
                 const link = document.createElement("a");
-
                 link.href = signedData.signedUrl;
                 link.target = "_blank";
                 link.rel = "noopener noreferrer";
                 link.className = "document-link";
                 link.textContent = "View My Document";
-
                 card.appendChild(link);
-
             } else {
-
-                addText(
-                    card,
-                    "p",
-                    "Document preview unavailable."
-                );
+                addText(card, "p", "Document preview unavailable.");
             }
 
             documentList.appendChild(card);
         }
     }
 
-    // UPLOAD SUPPORTING DOCUMENT
-
+    // Upload supporting document.
     uploadForm.addEventListener("submit", async event => {
-
         event.preventDefault();
 
-        const documentType =
-            document.getElementById("document-type").value;
+        if (!currentUser || !currentProvider) {
+            showMessage(uploadMessage, "Your account details are not ready. Refresh the page and try again.", true);
+            return;
+        }
 
-        const file =
-            document.getElementById("document-file").files[0];
+        const documentType = document.getElementById("document-type").value;
+        const file = document.getElementById("document-file").files[0];
 
         if (!documentType || !file) {
-            showMessage(
-                uploadMessage,
-                "Please select a document type and file.",
-                true
-            );
-
+            showMessage(uploadMessage, "Please select a document type and file.", true);
             return;
         }
 
@@ -789,12 +699,7 @@
         ];
 
         if (!allowedTypes.includes(file.type)) {
-            showMessage(
-                uploadMessage,
-                "Only PDF, JPG and PNG files are accepted.",
-                true
-            );
-
+            showMessage(uploadMessage, "Only PDF, JPG and PNG files are accepted.", true);
             return;
         }
 
@@ -804,55 +709,42 @@
                 "The file must be larger than 0 bytes and no bigger than 10 MB.",
                 true
             );
-
             return;
         }
 
         uploadButton.disabled = true;
-
         showMessage(uploadMessage, "Uploading document...");
 
         let storagePath = null;
 
         try {
-
-            const safeFilename = file.name
-                .replace(/[^a-zA-Z0-9._-]/g, "_");
-
+            const safeFilename = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
             storagePath =
                 currentUser.id + "/" +
                 crypto.randomUUID() + "-" +
                 safeFilename;
 
-            // Upload file to private Supabase Storage.
-            const { error: storageError } =
-                await supabase.storage
-                    .from("provider-documents")
-                    .upload(storagePath, file, {
-                        upsert: false,
-                        contentType: file.type
-                    });
+            const { error: storageError } = await supabase.storage
+                .from("provider-documents")
+                .upload(storagePath, file, {
+                    upsert: false,
+                    contentType: file.type
+                });
 
-            if (storageError) {
-                throw storageError;
-            }
+            if (storageError) throw storageError;
 
-            // Register the document using the secured database function.
-            const { error: submitError } =
-                await supabase.rpc(
-                    "submit_provider_document",
-                    {
-                        p_document_type: documentType,
-                        p_original_filename: file.name,
-                        p_storage_path: storagePath,
-                        p_content_type: file.type,
-                        p_file_size_bytes: file.size
-                    }
-                );
+            const { error: submitError } = await supabase.rpc(
+                "submit_provider_document",
+                {
+                    p_document_type: documentType,
+                    p_original_filename: file.name,
+                    p_storage_path: storagePath,
+                    p_content_type: file.type,
+                    p_file_size_bytes: file.size
+                }
+            );
 
-            if (submitError) {
-                throw submitError;
-            }
+            if (submitError) throw submitError;
 
             showMessage(
                 uploadMessage,
@@ -860,17 +752,17 @@
             );
 
             uploadForm.reset();
-
             await loadDocuments();
 
         } catch (error) {
-
-            // Remove an uploaded file if its database registration failed.
             if (storagePath) {
-
-                await supabase.storage
+                const { error: removeError } = await supabase.storage
                     .from("provider-documents")
                     .remove([storagePath]);
+
+                if (removeError) {
+                    console.error("Could not remove unregistered uploaded file:", removeError);
+                }
             }
 
             showMessage(
@@ -878,18 +770,13 @@
                 error.message || "Document upload failed.",
                 true
             );
-
         } finally {
-
             uploadButton.disabled = false;
         }
-
     });
 
-    // SIGN OUT
-
+    // Sign out.
     logoutButton.addEventListener("click", async () => {
-
         logoutButton.disabled = true;
 
         const { error } = await supabase.auth.signOut();
@@ -903,27 +790,21 @@
         window.location.replace("login.html");
     });
 
-    // INITIALISE DASHBOARD
-
+    // Initialise dashboard.
     const authorised = await checkMechanicAccess();
 
     if (authorised) {
-
         try {
-
             await loadMechanicDashboard();
-
         } catch (error) {
-
+            console.error("Mechanic dashboard error:", error);
             showMessage(
                 pageMessage,
-                "Could not load dashboard: " + error.message,
+                "Could not load dashboard: " + (error.message || "Unknown error"),
                 true
             );
         }
     }
-
 </script>
-
 </body>
 </html>
